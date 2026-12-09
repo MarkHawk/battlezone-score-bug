@@ -1,0 +1,14 @@
+# MAME output, save states, recordings and ROM-derived files: never commit
+out/
+ext/
+sta/
+cfg/
+nvram/
+diff/
+snap/
+*.bin
+*.zip
+*.sta
+*.mng
+*.inp
+__pycache__/
