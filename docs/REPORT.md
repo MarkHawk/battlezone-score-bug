@@ -364,10 +364,12 @@ times the model: their TEMP1 `$88` rate is about 1.8 times what the model's P(pa
 yet explained.
 
 Caveats: each behaviour's starts come from one to six chunks, so from a small number of attract
-timelines, and starts within one timeline are correlated. Some per-game counters in the summary
-script under-count and are being fixed (the `llstart` chunks report 0 games, and the `llnat`
-glitch in 9.3 is missing from the `llnat` glitch count); the table above is from the per-start
-trial logs and the census, which are not affected.
+timelines, and starts within one timeline are correlated. The half-dangerous (c) case draws one
+chip start state per chunk, so its four chunks are four chips. Game counters in the summary
+script are being fixed: `games.csv` can merge back-to-back games into one, the `llstart` chunks
+report 0 games, and the `llnat` glitch in 9.3 is missing from the `llnat` glitch count. The table
+above is from the per-start trial logs and the census, which are not affected; the per-game
+figures in 9.3 are approximate.
 
 ### 9.2 The values the race leaves in HITS+1 (interim, run in progress; final figures to follow)
 

@@ -249,10 +249,13 @@ the model's figure; why is not yet understood. The values written into the top b
 table in "The short answer" above.
 
 Caveats on these figures: each behaviour's starts come from a few chunks (one to six), so from a
-small number of attract timelines, and starts from one timeline are not independent. Some of the
-run's per-game counters under-count and are being fixed in the summary script (the start-race
-chunks report no games, and the natural-play glitch below is missing from the natural-play
-glitch count); the figures above come from the per-start trial logs, which are not affected.
+small number of attract timelines, and starts from one timeline are not independent. The
+half-dangerous (c) case draws one chip's start state per chunk, so its four chunks are four
+chips. Some of the run's game counters are wrong and are being fixed in the summary script: the
+per-game log can merge back-to-back games into one, the start-race chunks report no games, and
+the natural-play glitch below is missing from the natural-play glitch count. The start-race
+figures above come from the per-start trial logs, which are not affected; per-game figures in
+natural play (score and length per game) are approximate.
 
 **Natural play with a modelled POKEY.** In 42 emulated hours of ordinary play (816 games) with a
 modelled POKEY in place of MAME's, the bot's ordinary Start press hit the window once, under
