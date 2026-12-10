@@ -5,20 +5,29 @@ millions that nobody could have earned. This repository is an investigation of w
 comes from, done by reading the original code and running the game many hundreds of emulated
 hours in the MAME emulator.
 
-**Short version:** there are two candidate explanations, and neither is proven.
+**Short version:** there are two candidate explanations, and neither is proven. In emulation,
+with a modelled POKEY chip, the start race is now the leading one.
 
 - **The start race.** Pressing Start at an unlucky moment can make the game write a stray byte
-  into the score's top digits as the new game begins. This has been reproduced in emulation,
-  but only with a *model* of the POKEY chip, because MAME's own POKEY never returns the values
-  needed. Its weak point: it would often write values with hex digits, which the game draws as
-  letters, and every photographed glitch score is all-decimal.
+  into the score's top digits as the new game begins. This has been reproduced in emulation, but
+  only with a *model* of the POKEY chip, because MAME's own POKEY never returns the values needed.
+  With the model, the stray values, once the first kill has re-added them in decimal, come out as
+  70 about 30% of the time and 96 about 10%. Those are the two most common values the race
+  produces, and in the photos 70 is the most frequent value (four photos) and 96 one of three seen
+  twice. Nothing was tuned to get them.
 - **A read glitch.** A hardware fault on one memory read during a kill's score add would leave a
-  wrong top byte that is always valid decimal, which is what the photos show. Its weak point: no
-  mechanism was found that would make a real board return the particular bytes needed.
+  wrong top byte. It can give any of the reported values, but no mechanism was found that would
+  make a real board return the particular bytes needed, or that would favour the ones behind 70
+  and 96 (`$69` and `$95`).
 
-Which one is more likely depends on two things that are not settled yet: how often the start
-race writes all-decimal values under each modelled POKEY behaviour (being measured in run 4), and
-what a real POKEY does after its reset. **Nothing here has been tested on real hardware.**
+The start race is shown in emulation with a modelled chip, not on real hardware. Whether it can
+happen at all depends on what a real POKEY returns straight after its reset, which has not been
+measured in any source checked. **Nothing here has been tested on real hardware.** A test program
+for Atari 8-bit computers, which use the same POKEY, is in the
+[pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) repository.
+
+Run 4, a 24-hour run with the modelled POKEY, is still running: its figures here are interim and
+marked as such.
 
 Everything below separates what was measured from what is interpretation. "In MAME" means in
 the emulator; emulation is not hardware.
@@ -61,24 +70,35 @@ decimal arithmetic turns whatever was read into a valid decimal pair. The result
 like a legal score, as in the photos. No mechanism was found that would make a real board return
 the particular bytes needed (for example `$69` or `$95` for 7,000,000 or 9,600,000).
 
-**The hex argument, plainly.** The start race writes a raw position byte, not a decimal one. In
-MAME a hex digit in the top byte shows on screen as a letter, in the score and in the table
-([screenshots](docs/hex-rendering.md)). In the POKEY-variance injection runs only about 30% of the
-values the race left in the top byte were valid decimal (644 of 2,116). If each photo were an
-independent start-race glitch with a 1-in-3 chance of being all-decimal, 23 all-decimal photos
-would have a probability of about (1/3)^23, roughly 1 in 10^11; for the 17 distinct values it is
-(1/3)^17, roughly 1 in 10^8. That would rule the start race out as the explanation for the
-photos, unless:
+**Why the photos are all decimal either way.** The start race writes a raw position byte, which
+is often not valid decimal, and before any kill a hex digit in the top byte shows on screen as a
+letter ([screenshots](docs/hex-rendering.md)). But every kill re-adds the top byte in the 6502's
+decimal mode, even when nothing carries into it, and that turns a hex top byte into a valid
+decimal one. Run 4 caught this in natural play: a game began with `$6A` in the top byte, the
+first kill made it `$70`, and the game ended at 7,003,000. So a photo taken after any kill shows
+decimal digits whatever wrote the top byte, and **the photos having no letters is not evidence
+against the start race.** An earlier draft of this write-up argued that it was, with a
+probability calculation; that argument was wrong and has been removed.
 
-- the share of decimal values is much higher under a real chip's behaviour than in the injection
-  runs (the values come from the demo tank's motion, and the first two run-4 glitches were both
-  decimal, `$96` and `$98`), or
-- letter scores happened but were not photographed, or were reported separately (there is a
-  separate "score in hex" story).
+What the start race predicts instead is a particular mix of decimal values. In run 4's start-race
+chunks (interim, run in progress; final figures to follow), 24,243 stray values were left in the
+top byte across seven modelled behaviours. About 30% were valid decimal as written. After the
+first kill's decimal add they become:
 
-TODO(run4): the measured decimal/hex split of the values the start race writes, per modelled
-POKEY behaviour, from out/run4/SUMMARY.md. The conclusion depends on that split and on the
-rendering check above; it is not drawn here.
+| Top byte after the first kill | Share of start-race glitches (run 4, interim) | Photos with this value |
+|---|---|---|
+| 70 | 30.0% | 4 |
+| 96 | 10.1% | 2 |
+| 60 | 2.7% | 0 |
+| 15 | 2.1% | 0 |
+| 55 | 1.8% | 1 |
+| 21 | 1.5% | 1 |
+| any of the 17 reported values | 53% | 23 |
+
+Each of the seven behaviours gives 70 first (29% to 32%) and, where there are more than a few
+dozen glitches, 96 second (9% to 11%), because the two most common raw values are `$6A` and `$96`.
+Every one of the 17 values in the photos appears in the start race's output. A read glitch gives
+the field picture too, but nothing in it favours 70 and 96.
 
 ## The evidence, step by step
 
@@ -91,7 +111,8 @@ not known, and the high-score table resets at power-off. Reading the photos as t
 
 - only the **top byte** is ever wrong;
 - the **low byte** is always an ordinary score of 0 to 37 thousand, which is a short normal game;
-- every top byte is a valid decimal pair (no letters);
+- every top byte is a valid decimal pair (no letters), which is what any cause gives once a kill
+  has re-added the top byte;
 - some values repeat: 70 in four photos, 45 and 84 in two each.
 
 One in-game photo shows exactly **9,600,000**.
@@ -138,8 +159,10 @@ Looking at it closely:
   the maths routine. The share of interrupt ticks that land in one of them depends on what the
   attract demo is doing, and the measurements so far differ: 0.64% to 0.9% in the earlier attract
   measurements (about 10,600 consecutive ticks, `bzonea`), 0.49% in a short test of the
-  lifelike-POKEY build (36 of 7,392 ticks), and 1.33% to 1.52% in run 4's chunks so far (about 11
-  million ticks). TODO(run4): the final measured rate.
+  lifelike-POKEY build (36 of 7,392 ticks), and **1.40%** over all of run 4's start-race chunks
+  (750,702 of 53,769,888 ticks; interim, run in progress; final figures to follow). The run 4
+  figure comes from the attract timelines of 25 chunks, so it is the best measurement so far but
+  covers a limited number of attract sequences.
 - The start-up code leaves one of 58 possible values in the index byte. One of them, `$88`, makes
   the motion code's next store land on the score's top byte. It needs a particular pair of POKEY
   random numbers and one bit of the interrupt counter.
@@ -165,20 +188,21 @@ the logged reads) and then asks what a real chip might do instead. **These are m
 Odds per game start are the window rate x 1/2 (the interrupt-counter bit) x the chance of the
 needed pair x the chance the stray store reaches the score (32 of 211, measured).
 
-**Provisional: to be recomputed with run 4's measured window rate.** The table below uses a window
-rate of 0.49% to 0.9% (section 4); run 4's chunks so far measure 1.33% to 1.52%, which would make
-every rate about 1.5 to 3 times higher and every interval shorter. TODO(run4): rerun
-`tools/pokeymodel.py` with the final rate and replace this table.
+The table uses run 4's interim window rate of 1.40% (section 4) and the store share of 32 in 211
+measured earlier (`tools/pokeymodel.py --window 0.014`). Earlier versions used 0.49% to 0.9%, which
+made every interval 1.5 to 3 times longer. Run 4 measures the store share directly as about 16%
+to 21% depending on the behaviour, so the real figures may be a little higher still; section 7
+gives the measured odds.
 
 | Real-chip behaviour (model) | Odds per game start | One machine at 300 games a week |
 |---|---|---|
 | Timing exactly at the read clock, or offset by -4, -3, -1 or +1 to +4 clocks | 0 | never |
-| Offset of -2 clocks on every chip | 3.7 to 6.8 in 10,000 | every 5 to 9 weeks |
-| Reset ineffective, generator free-running | 1.1 to 2.1 in 100,000 | every 3 to 6 years |
-| A different start state per chip (average over all chips) | 1.1 to 2.1 in 100,000 | every 3 to 6 years |
-| ...for the 1 chip in 18 that has a dangerous start state | 1.8 to 6.8 in 10,000 | every 5 to 18 weeks |
-| Timing on the edge between -3 and -2, late 1% of the time | 1.9 to 3.6 in a million | every 18 to 34 years |
-| Same, late 10% of the time | 2.1 to 3.9 in 100,000 | every 1.6 to 3 years |
+| Offset of -2 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
+| Reset ineffective, generator free-running | 3.3 in 100,000 | about every 2 years |
+| A different start state per chip (average over all chips) | 3.3 in 100,000 | about every 2 years |
+| ...for the 1 chip in 18 that has a dangerous start state | 5.3 in 10,000 to 1.1 in 1,000 | every 3 to 6 weeks |
+| Timing on the edge between -3 and -2, late 1% of the time | 5.4 in a million | every 12 years |
+| Same, late 10% of the time | 5.9 in 100,000 | about once a year |
 
 Interpretation: a free-running generator, a chip-dependent start state, or timing on a marginal
 edge all fit "real, extremely rare, never seen in testing". A chip-dependent start state would
@@ -203,16 +227,42 @@ photo of exactly 9,600,000 in the album: wrong top byte, low byte 00, a game tha
 The same moment with the score bytes printed under each frame:
 [media/start-race-d3-debug.gif](media/start-race-d3-debug.gif) (MODEL-INJECTED).
 
-Run 4 measures the rate for each modelled behaviour over 24 hours:
+Run 4 measures the rate for each modelled behaviour. **Interim figures, run in progress (read at
+10:18 on 10 December 2026, about 20 of 24 hours); final figures to follow.** Each start-race chunk
+presses Start only on interrupt ticks that land in a window, rewinding a save state between
+presses; a glitch is a non-zero top byte three frames into the game. Odds per real game start =
+glitches per window start x the window rate (1.40%).
 
-TODO(run4): table of glitches per window start for each behaviour (b, c every start, c about
-half, d 1%, d 3%, d 10%, a), the measured window rate, the odds per real game start and the
-interval at 300 games a week, from out/run4/SUMMARY.md.
+| Modelled behaviour | Window starts | Glitches | Per window start | Odds per real game start | One machine at 300 games a week | Model (section 6) |
+|---|---|---|---|---|---|---|
+| (b) offset -2 clocks | 107,332 | 10,442 | 9.7% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
+| (c) other start state, dangerous on every start | 91,383 | 7,487 | 8.2% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
+| (c) other start state, dangerous on about half | 108,994 | 3,357 | 3.1% | 4.4 in 10,000 | every 8 weeks | every 6 weeks |
+| (d) offset -3, 1% of reads 1 clock late | 24,271 | 19 | 0.08% | 1.1 in 100,000 | every 6 years | every 12 years |
+| (d) offset -3, 3% late | 142,372 | 435 | 0.31% | 4.2 in 100,000 | every 18 months | |
+| (d) offset -3, 10% late | 206,715 | 2,217 | 1.1% | 1.5 in 10,000 | every 23 weeks | about once a year |
+| (a) free-running generator | 69,634 | 194 | 0.28% | 3.8 in 100,000 | every 20 months | about every 2 years |
 
-TODO(run4): one sentence on whether the measured rates agree with the model table above.
+How the measurements compare with the model (interim): (b), both (c) chips and (a) agree with it
+to within about 25%, mostly through the store share. The (d) behaviours measure 2 to 2.5 times
+the model's figure; why is not yet understood. The values written into the top byte are in the
+table in "The short answer" above.
 
-TODO(run4): the side-effect comparison of modelled-POKEY natural play against stock MAME (score
-per game, game length, kills and deaths per hour, saucers).
+Caveats on these figures: each behaviour's starts come from a few chunks (one to six), so from a
+small number of attract timelines, and starts from one timeline are not independent. Some of the
+run's per-game counters under-count and are being fixed in the summary script (the start-race
+chunks report no games, and the natural-play glitch below is missing from the natural-play
+glitch count); the figures above come from the per-start trial logs, which are not affected.
+
+**Natural play with a modelled POKEY.** In 42 emulated hours of ordinary play (816 games) with a
+modelled POKEY in place of MAME's, the bot's ordinary Start press hit the window once, under
+behaviour (b): the game began with `$6A` in the top byte, the first kill made it `$70`, and the
+game ended at 7,003,000 (MODEL-INJECTED, inputs only). Against stock MAME's natural play over 21
+emulated hours (441 games), with the same bot: game length and score per game (apart from that
+one game) are similar, but every modelled behaviour gives about 15% to 40% more tank kills and 15% to
+55% more saucers seen per hour. The model changes over 99% of the game's random reads, so the
+enemies and saucers it picks differ; with two or three chunks per behaviour, how much of the
+difference is real is not yet clear.
 
 ### 8. The read glitch, forced
 
@@ -229,9 +279,12 @@ This shows only that the mechanism works, not that boards did it.
 
 ### What would tell the two apart
 
-- **Letters in the score.** The start race often writes hex digits, shown as letters; the read
-  glitch never does. The measured split (TODO(run4)) and the photo record decide how much weight
-  this carries.
+- **Letters in the score.** Before the first kill the start race often shows letters; the read
+  glitch never does. After a kill both show decimal digits, so letters can only appear in a game
+  that ends, or is photographed, before its first kill. A photo of a letter score with a low byte
+  of 00 would point to the start race.
+- **Which values turn up.** The start race, after a kill, gives 70 and 96 far more often than
+  any other value (section 7 and the table above). A larger photo record would test that.
 - **When the top byte goes wrong.** The start race sets it on the first frame of a game, before
   any kill. A read glitch sets it at a kill, mid-game. A witness, or a machine logged during play,
   would settle it.
@@ -255,7 +308,8 @@ This shows only that the mechanism works, not that boards did it.
   and a continuous MAME session of 19.6 emulated hours (run 3a) logged the score at every wrap of
   each, with a check for bad digits. It raised no flag. Of the counters watched, the slowest, the
   vector timer, wrapped once in the 19.6 emulated hours.
-  TODO(run4): add the 24-hour job 0 session result.
+  Run 4's single session (interim: 167.8 emulated hours and 165 games so far, in one MAME
+  process) has raised no flag either; the vector timer has wrapped once in it.
 
 ## How much was tested
 
@@ -269,7 +323,7 @@ All in MAME 0.285. Full details in [docs/REPORT.md](docs/REPORT.md).
 | Coverage replays | 18.8 | 509 | Run 1 again with instruction coverage (85% of code executed) | |
 | Read-glitch injection | 2.7 | 45 | Forced bad reads in the score add (FAULT-INJECTED) | Every case matched the model; gives the field picture |
 | Run 3a | 54.1 | 306 | Start presses timed into the race window (36,980, stock POKEY), RAM fault census (FAULT-INJECTED), one session of 19.6 emulated hours | Stock POKEY never hits the score |
-| Run 4 | TODO(run4) | TODO(run4) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | TODO(run4) |
+| Run 4 (interim, in progress) | 422.5 so far | 2,414 so far (start-race chunks not counted) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | Start race measured for seven modelled behaviours; values after a kill favour 70 and 96; no unexplained write in stock play |
 
 ## What would settle it
 
@@ -280,8 +334,9 @@ routes:
   game start and record the data bus on the next three reads of RANDOM (`$182A`), about 42, 96
   and 221 clocks later, over many starts, power-ons and temperatures.
 - **An Atari 8-bit computer.** The 400, 800, XL and XE use the same POKEY, clocked 1:1 with the
-  CPU as on the Battlezone board. A small test program (to be published in the pokey-reset-test
-  repository, coming soon) writes SKCTL 0 then 7 and reads RANDOM at the same clock offsets. The
+  CPU as on the Battlezone board. A small test program,
+  [pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) (a preview, so far tested in
+  MAME only), writes SKCTL 0 then 7 and reads RANDOM at the same clock offsets. The
   display DMA must be off and ANTIC's memory-refresh cycles allowed for, so the read timing is
   exact. It needs no arcade board, and many chips can be tried.
 
@@ -291,7 +346,7 @@ behaviour, for reads at clocks 42, 96 and 221 (219 for the third read on some st
 | Behaviour | Reads predicted | `--identify` reports | What it would mean |
 |---|---|---|---|
 | Exact: value at the read clock | `$FF $EC $E8` (or `$FF $EC $A3`) | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
-| Fixed offset of -2 clocks | `$FF $B3 $A3` (or `$FF $B3 $8F`) | offset -2 | Dangerous on every start: every 5 to 9 weeks per machine, so too common unless it varies between boards |
+| Fixed offset of -2 clocks | `$FF $B3 $A3` (or `$FF $B3 $8F`) | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
 | Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score |
 | A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 18 is dangerous and would repeat on that machine |
 | Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | About 1 start in 32 has the needed pair: rare and spread evenly |

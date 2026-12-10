@@ -103,13 +103,16 @@ the high-score table resets at power-off. As (HITS+1 / HITS):
 \* 120,000 and 406,000 could be genuine scores. The values are a transcription of photos.
 
 Observations: only HITS+1 is ever wrong; the low byte is always an ordinary short game (00-37
-thousand); every HITS+1 value is valid BCD; `$70` is in four photos and `$45` and `$84` in two
-each.
+thousand); every HITS+1 value is valid BCD; `$70` is in four photos and `$45`, `$84` and `$96`
+in two each.
 
-Random bit flips do not fit (interpretation from arithmetic): all 17 distinct values being valid
-BCD by chance has probability about 0.39^17, roughly 1 in 10 million; single flips from `$00` give
-only powers of two; and a stuck bit on one board cannot explain the same `$70` in four photos unless they all come
-from that board, which is not known.
+Valid BCD is what any wrong HITS+1 becomes once a kill has been scored: the add re-adds HITS+1
+in decimal mode (`ADC I,0` above, even with no carry in), which turns any byte into a valid BCD
+pair (section 10). So the photos being all-BCD does not by itself rule any cause in or out; an
+earlier draft argued from it, with probabilities such as 0.39^17 for random bit flips, and that
+argument has been dropped. Single flips from `$00` give only powers of two, and a stuck bit on one
+board cannot explain the same `$70` in four photos unless they all come from that board, which is
+not known.
 
 ## 4. Software paths ruled out
 
@@ -205,8 +208,8 @@ to HITS+2/HITS+3 (the enemy's kill count). Facts:
   out of a 6,048-cycle NMI period. The share of NMI ticks that interrupt one of the two windows
   depends on the attract state. Measured: 0.64% to 0.9% in the earlier attract measurements
   (about 10,600 consecutive ticks, `bzonea`); 0.49% in a short lifelike-POKEY build test (36 of
-  7,392 ticks); 0.78% and 1.19% in two single test chunks; 1.33% to 1.52% in run 4's start-race
-  chunks so far (about 11 million ticks). TODO(run4): the final measured rate.
+  7,392 ticks); 0.78% and 1.19% in two single test chunks; **1.40%** over all 25 of run 4's
+  start-race chunks (750,702 of 53,769,888 ticks; interim, run in progress; final figures to follow).
 - The NMI reads Start on every tick in attract when there is a credit, with no debounce, so
   which tick starts the game is set by when the button is pressed.
 
@@ -270,25 +273,25 @@ A real chip has no scheduling lag: a read returns the polynomial at its own cloc
 the reset release counts from, and which clock a read latches, is not known to within a few
 clocks. The model treats that as a parameter and adds other plausible behaviours.
 
-**Provisional: to be recomputed with run 4's measured window rate** (the table uses 0.49-0.9%;
-run 4 so far measures 1.33-1.52%). TODO(run4): rerun `tools/pokeymodel.py` with the final rate.
+Window rate: run 4's interim 1.40% (section 6.2; `tools/pokeymodel.py --window 0.014`). Earlier
+versions of this table used 0.49-0.9%, which made every interval 1.5 to 3 times longer.
 
 Odds per game start = window rate x INTCT bit 6 (1/2) x P(dangerous pair) x the
-chance the stray store reaches the score (32 of 211, from section 6.4). The interval assumes 300
-games a week per machine. "Seen in testing" assumes 2,000 game starts in Atari's testing, which
-is an assumption.
+chance the stray store reaches the score (32 of 211, from section 6.4; run 4 measures 16-21%
+directly, section 9). The interval assumes 300 games a week per machine. "Seen in testing"
+assumes 2,000 game starts in Atari's testing, which is an assumption.
 
 | Behaviour | P(pair, bit 6 set) | Odds per start | Interval, one machine | P(seen in testing) |
 |---|---|---|---|---|
 | Exact: value at the read clock (MAME's alignment, no lag) | 0 | 0 | never | 0 |
 | (b) Fixed offset of -4, -3, -1, +1 ... +4 clocks | 0 | 0 | never | 0 |
-| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` or `$8F` | 0.997 | 3.7-6.8 x 10^-4 | 5-9 weeks | 74% |
-| (a) Reset ineffective, polynomial free-running | 1/32 | 1.1-2.1 x 10^-5 | 3-6 years | 4% |
-| (c) Another fixed start state: fleet average (7,168 of 131,071 states are dangerous) | 1/32 | 1.1-2.1 x 10^-5 | 3-6 years | 4% |
-| (c) A machine whose chip has a dangerous start state | 0.5 or 1 | 1.8-6.8 x 10^-4 | 5-18 weeks | 50-75% |
-| (d) Offset -3, each read 1 clock late with p = 0.01 | 0.005 | 1.9-3.6 x 10^-6 | 18-34 years | 0.7% |
-| (d) Same, p = 0.1 | 0.056 | 2.1-3.9 x 10^-5 | 1.6-3 years | 7% |
-| (d) Same, p = 0.5 | 0.38 | 1.4-2.6 x 10^-4 | 13-24 weeks | 40% |
+| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` or `$8F` | 0.998 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (a) Reset ineffective, polynomial free-running | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
+| (c) Another fixed start state: fleet average (7,168 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
+| (c) A machine whose chip has a dangerous start state | 0.5 or 1 | 5.3 x 10^-4 to 1.1 x 10^-3 | 3-6 weeks | 65-88% |
+| (d) Offset -3, each read 1 clock late with p = 0.01 | 0.005 | 5.4 x 10^-6 | 12 years | 1.1% |
+| (d) Same, p = 0.1 | 0.056 | 5.9 x 10^-5 | 56 weeks | 11% |
+| (d) Same, p = 0.5 | 0.38 | 4.0 x 10^-4 | 8 weeks | 55% |
 
 Notes:
 
@@ -301,9 +304,9 @@ Notes:
 Interpretation, against "real but extremely rare, never seen in testing":
 
 - Exact alignment or any offset other than -2: no glitch at all; the race is not the explanation.
-- (b) at -2 on every chip: every 5-9 weeks per machine, probably seen in testing. Too common,
+- (b) at -2 on every chip: every 3 weeks per machine, probably seen in testing. Too common,
   unless the offset differs between boards.
-- (a): every 3-6 years per machine, evenly spread. Fits "rare", not "some machines repeatedly".
+- (a): about every 2 years per machine, evenly spread. Fits "rare", not "some machines repeatedly".
 - (c): the same average, concentrated in about 1 chip in 18. Fits both.
 - (d) with small p: tunable from decades to months, and plausibly board- and
   temperature-dependent. Fits "rare".
@@ -337,18 +340,97 @@ First glitches of run 4 (both replayed from power-on, same result):
 The first is the run shown in the README: a new game at 9,600,000 from its first frame, matching
 the in-game photo of 9,600,000.
 
-TODO(run4): per-behaviour table from out/run4/SUMMARY.md: window starts, TEMP1 `$88`, glitches
-(BCD and hex), glitches per window start (with a 95% upper bound where zero), measured window
-rate, odds per real game start, interval at 300 games a week, HITS+1 values seen.
+### 9.1 Start race per behaviour (interim, run in progress; final figures to follow)
 
-TODO(run4): comparison of the measured odds with the section 8 table.
+Read at 10:18 on 10 December 2026, about 20 of run 4's 24 hours. `tools/summary4.py` over the
+start-race (`llstart`) chunks: each presses Start only on NMI ticks in a TEMP1 window, rewinding a
+save state between presses. Glitch = HITS+1 non-zero three frames into the game. Window rate over
+all these chunks 1.40%. Odds per real game start = glitches per window start x 1.40%.
 
-TODO(run4): lifelike natural play against stock MAME: score per game, game length, kills by type
-and deaths per hour, saucers seen, RANDOM reads changed. Any visible side effect of the modelled
-POKEY (enemy or saucer behaviour).
+| Behaviour | Chunks | Emu h | Window starts | TEMP1 `$88` | Glitches (BCD/hex as written) | Per window start | Odds per real start | Interval (300/week) | Section 8 model |
+|---|---|---|---|---|---|---|---|---|---|
+| (b) offset -2 | 3 | 9.0 | 107,332 | 53,555 | 10,442 (3,008/7,434) | 9.7 x 10^-2 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
+| (c) dangerous every start | 3 | 7.2 | 91,383 | 45,690 | 7,487 (2,496/4,991) | 8.2 x 10^-2 | 1.2 x 10^-3 | 3 weeks | 1.1 x 10^-3 |
+| (c) dangerous on about half | 4 | 12.0 | 108,994 | 16,080 | 3,357 (969/2,388) | 3.1 x 10^-2 | 4.4 x 10^-4 | 8 weeks | 5.3 x 10^-4 |
+| (d) offset -3, p = 0.01 | 1 | 2.2 | 24,271 | 116 | 19 (8/11) | 7.8 x 10^-4 | 1.1 x 10^-5 | 6 years | 5.4 x 10^-6 |
+| (d) offset -3, p = 0.03 | 4 | 12.0 | 142,372 | 2,149 | 435 (131/304) | 3.1 x 10^-3 | 4.2 x 10^-5 | 79 weeks | |
+| (d) offset -3, p = 0.1 | 6 | 18.0 | 206,715 | 10,519 | 2,217 (681/1,536) | 1.1 x 10^-2 | 1.5 x 10^-4 | 23 weeks | 5.9 x 10^-5 |
+| (a) free-running | 4 | 12.0 | 69,634 | 1,089 | 194 (48/146) | 2.8 x 10^-3 | 3.8 x 10^-5 | 88 weeks | 3.3 x 10^-5 |
 
-TODO(run4): how many of the HITS+1 values seen are in the reported list, and the BCD/hex split
-compared with the field photos.
+Comparison with section 8 (interim): (b), both (c) cases and (a) agree to within about 25%. The
+share of TEMP1 `$88` starts that leave HITS+1 non-zero is 16-21% here against the 15% (32 of 211)
+the model assumes, which accounts for most of the difference. The (d) cases come out 2 to 2.5
+times the model: their TEMP1 `$88` rate is about 1.8 times what the model's P(pair) gives. Not
+yet explained.
+
+Caveats: each behaviour's starts come from one to six chunks, so from a small number of attract
+timelines, and starts within one timeline are correlated. Some per-game counters in the summary
+script under-count and are being fixed (the `llstart` chunks report 0 games, and the `llnat`
+glitch in 9.3 is missing from the `llnat` glitch count); the table above is from the per-start
+trial logs and the census, which are not affected.
+
+### 9.2 The values the race leaves in HITS+1 (interim, run in progress; final figures to follow)
+
+24,243 glitch starts with their HITS+1 value (trial logs). As written, 30% are valid BCD (25-42%
+by behaviour). The most common raw values are `$6A` and `$96` in every behaviour with more than a
+few dozen glitches. Since every kill re-adds HITS+1 in decimal mode (section 10), what a player
+sees after the first kill is `adc_d(v, 0, 0)` (carry 0, as the first award never carries):
+
+| HITS+1 after the first kill | Share (all behaviours) | Rank | Photos |
+|---|---|---|---|
+| 70 | 30.0% | 1 | 4 |
+| 96 | 10.1% | 2 | 2 |
+| 55 | 1.8% | 5 | 1 |
+| 21 | 1.5% | 6 | 1 |
+| 62 | 1.4% | 7 | 1 |
+| 12 | 1.1% | 16 | 1 |
+| 10 | 1.0% | 19 | 1 |
+| 45 | 1.0% | 24 | 2 |
+| 01 | 0.9% | 25 | 1 |
+| 35 | 0.7% | 31 | 1 |
+| 04 | 0.7% | 35 | 1 |
+| 52 | 0.6% | 44 | 1 |
+| 31 | 0.6% | 46 | 1 |
+| 44 | 0.5% | 54 | 1 |
+| 23 | 0.5% | 57 | 1 |
+| 84 | 0.4% | 71 | 2 |
+| 17 | 0.3% | 78 | 1 |
+
+All 17 reported values occur; together they are 53% of the race's post-kill values (100 values
+occur in all). Per behaviour, 70 is first at 29-32% and 96 second at 9-11% (except (d) p = 0.01,
+with 19 glitches). Values 60 (2.7%) and 15 (2.1%) rank 3 and 4 and are not in the photos.
+
+Interpretation: the two values the race favours are the most frequent value in the photos and one
+of the three seen twice, with nothing in the model tuned for them. The read glitch (section 10)
+can give the same values but has no mechanism found that favours the reads behind them (`$69`,
+`$6A` or `$70` for 70; `$95` or `$96` for 96). This is in emulation, with a modelled POKEY.
+
+### 9.3 Natural play with a modelled POKEY (interim, run in progress; final figures to follow)
+
+`llnat` chunks: the same bot, Start timing and DIP draw as the stock `nmi` chunks, with every
+RANDOM read replaced by the model (over 99% of reads changed).
+
+| | Chunks | Emu h | Games | Score/game (k) | Game length s | Tanks/h | Missiles/h | Saucer kills/h | Deaths/h | Saucers seen/h |
+|---|---|---|---|---|---|---|---|---|---|---|
+| stock `nmi` | 7 | 21.0 | 441 | 3.84 | 137 | 66.4 | 3.0 | 11.2 | 112.3 | 34.1 |
+| (b) | 2 | 6.0 | 128 | 60.09 | 156 | 78.2 | 0.9 | 16.1 | 125.6 | 39.7 |
+| (c) every start | 2 | 6.0 | 79 | 5.13 | 123 | 94.3 | 1.8 | 20.3 | 127.6 | 53.3 |
+| (c) about half | 3 | 9.0 | 200 | 5.18 | 147 | 75.7 | 1.6 | 16.3 | 125.8 | 41.1 |
+| (d) p = 0.01 | 2 | 6.0 | 155 | 4.21 | 127 | 79.9 | 2.9 | 12.6 | 118.8 | 42.5 |
+| (d) p = 0.03 | 2 | 6.0 | 168 | 3.68 | 116 | 82.8 | 3.3 | 9.9 | 117.8 | 39.2 |
+| (d) p = 0.1 | 2 | 6.0 | 130 | 5.14 | 151 | 75.0 | 1.1 | 16.3 | 117.6 | 41.2 |
+| (a) | 1 | 3.0 | 68 | 4.50 | 148 | 81.1 | 1.1 | 12.9 | 115.8 | 39.3 |
+
+(Super-tank kills were 0 per hour in every row.) The (b) score per game includes one game of
+7,003,000: the bot's ordinary Start press hit the window, the game began with HITS+1 = `$6A`
+(M.FOR1 store, `$6366`), the first kill's add made it `$70` (`$601B`, carry 0), and the game ended
+at 7,003,000 (MODEL-INJECTED, inputs only, `bzonea`). Without it, (b) is about 5.4 thousand per
+game.
+
+Side effects: game length and score per game are similar to stock, but every behaviour gives
+about 15-40% more tank kills and 15-55% more saucers seen per hour. With two or three chunks per
+behaviour, how much of that is real is not yet clear; if it holds, the modelled random numbers
+change which enemies and saucers appear.
 
 ## 10. The alternative: a bad read in the decimal add
 
@@ -397,17 +479,16 @@ Telling it from the start race:
 
 - Fact (in MAME, RAM-POKED, [hex-rendering.md](hex-rendering.md)): a hex digit in HITS+1 is drawn
   as a letter in the in-game score, the HIGH SCORE line and the table (`A`, `F` and `B` tested,
-  `bzone` and `bzonea`). A hex top byte would be visible.
-- The start race writes a binary position byte: in the POKEY-variance injection (section 6.4)
-  644 of 2,116 values left in HITS+1 were valid BCD, about 30%. A read glitch is always valid BCD.
-- Arithmetic (interpretation): if each of the 23 photos were an independent start-race glitch
-  with a 1-in-3 chance of being BCD, all 23 being BCD has probability (1/3)^23, about 1 in 10^11;
-  for the 17 distinct values, (1/3)^17, about 1 in 10^8. On those figures the start race could not
-  explain the photos. The caveats: the BCD share under a real chip's behaviour may differ from the
-  injection runs (the values come from the attract tank's motion; the first two run-4 glitches
-  were both BCD), and letter scores may have gone unphotographed or been reported as the separate
-  "score in hex" story.
-- TODO(run4): the BCD/hex split per lifelike behaviour. The conclusion depends on it.
+  `bzone` and `bzonea`). But that holds only until the first kill: the add re-adds HITS+1 as
+  `adc_d(HITS+1, 0, carry)`, which is valid BCD for every input. Run 4 caught it in natural play
+  (section 9.3): `$6A` from the race became `$70` on the first kill, ending at 7,003,000.
+- So **all-BCD photos do not distinguish the two causes.** Both give valid BCD once a kill has
+  been scored. Letters could only be seen in a game photographed, or ended, before its first
+  kill. An earlier draft of this section argued from a (1/3)^23 probability that the start race
+  could not explain the all-BCD photos; that missed the re-add on every kill and has been removed.
+- What does distinguish them is the distribution of values: the race, after a kill, gives 70
+  (30%) and 96 (10%) far more often than anything else (section 9.2, interim, run in progress; final figures to follow), while a read glitch
+  gives whatever `adc_d` makes of the byte read, with no mechanism found that favours those.
 - The start race sets the top byte on the first frame of a game; a read glitch sets it at a kill.
 - A real-POKEY capture that rules out the needed reads rules the start race out.
 
@@ -430,8 +511,14 @@ hour and a stored table entry 3.7 times per hour (2 of 11 with hex digits). The 
 `vgwin` and `warmup` models showed almost nothing at their probabilities. Two fault chunks were
 killed when run 3 was stopped and their partial census was lost.
 
-TODO(run4): the fault census over run 3a plus run 4: per model, emulated hours, games, and the
-rate of each symptom, and whether any model gives `topclean` without other visible damage.
+Run 4 (interim, run in progress; final figures to follow): 26 fault chunks, 77.3 emulated hours, 586 games, over seven models at p =
+10^-9 to 10^-6. Again `topclean` was never seen, and neither was a wrong top byte by any
+route through the add. The `warmup` model at p = 10^-8 and 10^-7 showed as frequent resets
+(29-216 per emulated hour), stalls and hex digits; the `bit` and `chiphi` models at 10^-7 as resets
+and stalls. The `stored` model at p = 10^-6 changed the stored score 5 times in 3 emulated hours (1
+with a hex digit) and stored table entries 14 times, with few resets; whether those score changes
+were in the top byte is not broken out in the interim summary. Combined with run 3a: about 101
+emulated hours of fault injection and no `topclean`.
 
 ### 11.2 The self-test
 
@@ -462,7 +549,9 @@ score at every wrap of the slow counters and checking it for bad digits.
 Wraps in 19.6 emulated hours: INTCT `$3A` 68,062; FRAME `$C6` 3,648; FTIMER `$D1` 1,805; TANGLE `$2A` 804;
 EXPCNT `$0F` 56; ACTION `$C4` 38; TRDCTR `$A5` 25; VTIMER `$ED` 1. No flag was raised.
 
-TODO(run4): the 24-hour job 0 session: emulated hours, games, wraps, flags.
+Run 4's session (interim, run in progress; final figures to follow): 167.8 emulated hours and 165 games so far in one MAME process, no flag.
+Wraps: INTCT `$3A` 581,062; FRAME `$C6` 31,194; FTIMER `$D1` 15,418; TANGLE `$2A` 6,536;
+EXPCNT `$0F` 483; ACTION `$C4` 303; TRDCTR `$A5` 234; VTIMER `$ED` 1.
 
 Interpretation: nothing in these counters reaches the score; no evidence was found for an
 uptime effect. Note that the start race does depend on the attract timeline, and so on how long
@@ -480,7 +569,7 @@ All in MAME 0.285.
 | Coverage replays | 18.8 | 509 | run 1 again with instruction coverage | 85% of code executed |
 | Read-glitch injection | 2.7 | 45 | FAULT-INJECTED reads in the add | Section 10 |
 | Run 3a | 54.1 | 306 | start race with stock POKEY (36,980 window presses), fault census, POKEY variance (FAULT-INJECTED), one session of 19.6 emulated hours | Stock MAME cannot reach the score by the race |
-| Run 4 | TODO(run4) | TODO(run4) | lifelike POKEY at game start (30%) and in natural play (20%), fault census (25%), stock play (25%), 24 h session | TODO(run4) |
+| Run 4 (interim, in progress) | 422.5 so far | 2,414 so far (start-race chunks not counted) | lifelike POKEY at game start (30%) and in natural play (20%), fault census (25%), stock play (25%), 24 h session | Section 9: start race measured for seven modelled behaviours; post-kill values favour 70 and 96; no `topclean`; no unexplained write in stock play |
 
 Total before run 4: about 577 emulated hours and 11,760 games.
 
