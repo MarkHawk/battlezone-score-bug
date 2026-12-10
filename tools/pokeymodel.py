@@ -98,6 +98,8 @@ def mame_check(trials):
     return cyc
 
 # ---------- Part 2: real-chip what-ifs ----------
+OFFSET_RANGE = 20                     # fixed offsets checked in scenario (b)
+
 def scenario_report(c2, c3s, w_lo, w_hi, f_store, games_week=300):
     """c2: angle read cycle; c3s: {halving read cycle: share}. Real chip: value at the read's own clock."""
     res = []
@@ -112,11 +114,18 @@ def scenario_report(c2, c3s, w_lo, w_hi, f_store, games_week=300):
     add('real, exact (value at the read clock)', p0, vals)
     # (b) release or read timing off by d clocks (fixed per board), both reads shifted alike,
     #     or the two reads shifted independently
-    for d in range(-4, 5):
+    # every offset in -OFFSET_RANGE..+OFFSET_RANGE is checked; rows for -4..+4 and for every
+    # offset that gives the pair at either halving clock (Altirra 4.40 behaves as +7: see
+    # docs/altirra-check.md); the rest are summarised in one line
+    harmless = []
+    for d in range(-OFFSET_RANGE, OFFSET_RANGE + 1):
         if d == 0: continue
         pp = sum(s for c3, s in c3s.items() if danger(rnd(c2 + d), rnd(c3 + d)))
+        if pp == 0 and abs(d) > 4:
+            harmless.append(d); continue
         add(f'(b) release/read offset {d:+d} clocks, both reads', pp,
             ', '.join(f'${rnd(c2+d):02X}/${rnd(c3+d):02X}' for c3 in c3s))
+    add(f'(b) every other offset from {-OFFSET_RANGE:+d} to {OFFSET_RANGE:+d} ({len(harmless)} offsets)', 0)
     ind = [(da, dh) for da in range(-4, 5) for dh in range(-4, 5)
            if any(danger(rnd(c2 + da), rnd(c3 + dh)) for c3 in c3s)]
     # (a) poly keeps running through SKCTL=0: phase at release uniform over the 131071 states

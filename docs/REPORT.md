@@ -284,8 +284,11 @@ assumes 2,000 game starts in Atari's testing, which is an assumption.
 | Behaviour | P(pair, bit 6 set) | Odds per start | Interval, one machine | P(seen in testing) |
 |---|---|---|---|---|
 | Exact: value at the read clock (MAME's alignment, no lag) | 0 | 0 | never | 0 |
-| (b) Fixed offset of -4, -3, -1, +1 ... +4 clocks | 0 | 0 | never | 0 |
-| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` or `$8F` | 0.998 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` or `$8F` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of +7 clocks (Altirra 4.40, see [altirra-check.md](altirra-check.md)): angle read `$63`, halving read `$1F` or `$C7` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of -14 clocks: angle read `$C3`, halving read `$91` at 221 only (`$46` at 219) | 1/2 | 5.3 x 10^-4 | 6 weeks | 65% |
+| (b) Fixed offset of +17 clocks: angle read `$63`, halving read `$F7` at 221 only (`$DE` at 219) | 1/2 | 5.3 x 10^-4 | 6 weeks | 65% |
+| (b) Every other fixed offset from -20 to +20 | 0 | 0 | never | 0 |
 | (a) Reset ineffective, polynomial free-running | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
 | (c) Another fixed start state: fleet average (7,168 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
 | (c) A machine whose chip has a dangerous start state | 0.5 or 1 | 5.3 x 10^-4 to 1.1 x 10^-3 | 3-6 weeks | 65-88% |
@@ -295,17 +298,26 @@ assumes 2,000 game starts in Atari's testing, which is an assumption.
 
 Notes:
 
-- Only the angle read matters: it must land on the clock that gives `$B3`. The halving read then
-  has bit 0 set at almost every nearby clock.
+- Fixed offsets were checked from -20 to +20 clocks. Two are dangerous at both halving clocks
+  (-2 and +7) and two at one of them (-14 and +17, at 221 only). Further out, from -64 to +64,
+  no other offset is dangerous at both, and six more (-48, -41, -34, -22, +22, +50) are
+  dangerous at one.
+- The angle read decides: it must land on a clock whose value has low nibble 3 (`$B3` at -2,
+  `$63` at +7). The halving read then has bit 0 set at most nearby clocks.
 - Jitter around offset 0 never gives the pair, so (d) matters only if a board's timing sits at
   the -3/-2 boundary.
 - A stuck all-zero polynomial gives TEMP1 `$00` or `$A5`: never.
 
 Interpretation, against "real but extremely rare, never seen in testing":
 
-- Exact alignment or any offset other than -2: no glitch at all; the race is not the explanation.
-- (b) at -2 on every chip: every 3 weeks per machine, probably seen in testing. Too common,
-  unless the offset differs between boards.
+- Exact alignment, or any fixed offset from -20 to +20 other than -14, -2, +7 and +17: no
+  glitch at all; the race is not the explanation.
+- (b) at -2 or +7 on every chip: every 3 weeks per machine, probably seen in testing. Too
+  common, unless the offset differs between boards. Altirra 4.40 behaves as +7
+  ([altirra-check.md](altirra-check.md)); MAME behaves as offset 0 with scheduling lag
+  (section 7). Neither has been checked against a real chip here.
+- (b) at -14 or +17: every 6 weeks per machine, from the half of starts whose halving read falls
+  at 221 (at 219 the pair never occurs).
 - (a): about every 2 years per machine, evenly spread. Fits "rare", not "some machines repeatedly".
 - (c): the same average, concentrated in about 1 chip in 18. Fits both.
 - (d) with small p: tunable from decades to months, and plausibly board- and
