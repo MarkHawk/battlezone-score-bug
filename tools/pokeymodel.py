@@ -155,8 +155,8 @@ def fmt_interval(o, games_week):
 
 def main():
     # --window RATE: share of game starts whose Start NMI lands in a window (default: run 4's
-    # interim measurement over its llstart chunks, 1.40%; earlier attract measurements gave 0.49-0.9%)
-    w = 0.014
+    # measurement over its llstart chunks, 1.39%; earlier attract measurements gave 0.49-0.9%)
+    w = 0.0139
     if '--window' in sys.argv:
         i = sys.argv.index('--window'); w = float(sys.argv[i + 1]); del sys.argv[i:i + 2]
     paths = sys.argv[1:] or (glob.glob('out/run3/w*/c*-startrace-*/trials.csv*') + glob.glob('out/pv/*/trials.csv'))
