@@ -1,7 +1,7 @@
-# Checking the Altirra result (draft, not published)
+# Checking the Altirra result
 
-Status: draft for review, 10 December 2026. Not linked from the README. Nothing here changes the
-published figures, the release or the program.
+Status: reviewed and published with the write-up, 10 December 2026. Linked from the README's
+POKEY section.
 
 ## Summary
 
@@ -21,7 +21,7 @@ published figures, the release or the program.
     `tools/timing.py` uses.
 - **Danger at +7:**
   - +7 is not in the range the report's model table covers (-4 to +4). It is dangerous: angle
-    read `$63` (low nibble 3), halving read `$1F` or `$C7` (bit 0 set on both).
+    read `$63` (low nibble 3), halving read `$C7` at clock 221 (bit 0 set).
   - On a Battlezone board that behaved like Altirra's POKEY, every window start with INTCT bit 6
     set would make TEMP1 `$88`, just like the -2 offset in REPORT section 8.
 - **Plausibility:**
@@ -58,18 +58,16 @@ cycle of `LDA RANDOM`, as on Battlezone.
 These are exactly the values reported from Altirra.
 
 **Why +7 counts as dangerous:**
-- ROBCHK's angle read is at clock 96 and its halving read at 219 or 221.
-- `$63` has low nibble 3, and both `$1F` and `$C7` have bit 0 set.
-- So with INTCT bit 6 set, TEMP1 is `$88` whichever halving clock the board uses (REPORT 6.3).
+- ROBCHK's angle read is at clock 96. Its halving read is at 221 on every start with INTCT
+  bit 6 set, and at 219 when bit 6 is clear: ROBCHK's own path between the two reads depends on
+  that bit (REPORT section 7). Only bit-6 starts can give `$88`, so the read that matters is the
+  one at 221.
+- `$63` has low nibble 3, and `$C7` has bit 0 set (so does `$1F` at 219).
+- So on every start with INTCT bit 6 set, TEMP1 is `$88` (REPORT 6.3).
 
-**Other dangerous offsets.** Scanning offsets -20 to +20 gives the angle nibble 3 with bit 0 set
-at:
-- -2 (both halving clocks);
-- +7 (both halving clocks);
-- -14 and +17 (one of the two halving clocks).
-
-REPORT section 8's table is right for -4 to +4. Its line "any offset other than -2: no glitch at
-all" needs that range stated (see "Follow-ups").
+**Other dangerous offsets.** Scanning offsets -20 to +20, the angle nibble is 3 with bit 0 set at
+221 at -14, -2, +7 and +17. From -64 to +64 four more do the same (-41, -34, +22, +50).
+REPORT section 8 now lists them (it covered -4 to +4 when this note was drafted).
 
 ## 2. How Altirra 4.40 emulates the parts that matter
 
@@ -224,8 +222,9 @@ gives the same values every time: a steady offset, 0 of 241 clocks varying.
 
 Battlezone's POKEY runs from the CPU clock (1.512 MHz) and the board has no DMA, so a clock is
 simply a CPU cycle. The start path writes SKCTL = 0 at `$5654` and SKCTL = 7 at `$567B` (56
-clocks). ROBCHK then reads RANDOM 42, 96 and 219 or 221 clocks after the `$567B` write cycle.
-`bzonec` reads at 43, 97 and 220-222.
+clocks). ROBCHK then reads RANDOM 42, 96 and 221 clocks after the `$567B` write cycle on every
+start with INTCT bit 6 set (219 for the third read when it is clear). `bzonec` reads at 43, 97
+and 220-222.
 
 **The rule is POKEY-internal.** In Altirra the +7 comes from two places, both inside
 `ATPokeyEmulator`:
@@ -242,7 +241,7 @@ same clock.
 
 | Set | Reads | TEMP1 with INTCT bit 6 set |
 |---|---|---|
-| `bzone`, `bzonea` | 42 `$F9`, 96 `$63`, 219 `$1F`, 221 `$C7` | `$88` at both halving clocks |
+| `bzone`, `bzonea` | 42 `$F9`, 96 `$63`, 221 `$C7` | `$88` |
 | `bzonec` | 43 `$7C`, 97 `$31`, 220 `$8F`, 221 `$C7`, 222 `$63` | `$2D` (angle nibble 1: not dangerous; the section 5 guard would undo it anyway) |
 
 So on `bzone` and `bzonea`, every window start with bit 6 set would give TEMP1 = `$88`, as at the
@@ -306,17 +305,14 @@ same as -2:
 study, puts the chip at a dangerous offset. Whether real chips agree is the open question the
 program was written to answer, and only real-hardware results can settle it.
 
-## Follow-ups (not done; for review)
+## Changes since the draft
 
-- **REPORT section 8:**
-  - Extend the (b) rows beyond -4 to +4: +7 has P = 1, and -14 and +17 have P = 1/2.
-  - Change "any offset other than -2" to "any offset from -4 to +4 other than -2".
-  - The write-up's `tools/pokeymodel.py` could scan a wider range.
-- **Credit:** credit Altirra and Avery Lee in the README's credits when this is published, for
-  the POKEY behaviour described here and the Hardware Reference Manual behind `tools/timing.py`.
-- **The +7 rule in `pokeymodel.py`:** if `pokeymodel.py` should model Altirra's behaviour
-  directly, add it as a named case ("counter from 0 one cycle after the write, RANDOM 8 clocks
-  on"). Write it independently, as the scratch scripts were.
+- `tools/pokeymodel.py` checks fixed offsets from -20 to +20, and REPORT section 8 lists every
+  dangerous one (-14, -2, +7, +17).
+- While doing that, the model's halving read was corrected: it weighted clocks 219 and 221 half
+  each, but on every start that can glitch the read is at 221. With that, -14 and +17 are as
+  dangerous as -2 and +7, and run 4's (d) measurements agree with the model (REPORT 8 and 9.1).
+- Altirra and Avery Lee are credited in the README.
 
 ## Credits
 

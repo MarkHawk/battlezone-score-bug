@@ -181,7 +181,7 @@ a read is not documented to within a few cycles. So the values on a real board a
 
 **Two emulators disagree.** MAME's POKEY gives a harmless result here (above). Altirra, the
 Atari 8-bit emulator, models the chip with its random-number generator 8 clocks further on after
-the reset. With Altirra's behaviour the reads are `$63` and then `$1F` or `$C7`: the dangerous
+the reset. With Altirra's behaviour the reads are `$63` and then `$C7`: the dangerous
 pair, on every start of the upright versions (`bzone`, `bzonea`), so the score is at risk whenever
 the start lands in the window with the interrupt-counter bit set. The
 [pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) program shows MATCH in Altirra
@@ -208,12 +208,12 @@ gives the measured odds.
 | Timing exactly at the read clock, or any fixed offset from -20 to +20 clocks except the four below | 0 | never |
 | Offset of -2 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
 | Offset of +7 clocks on every chip (how Altirra models POKEY) | 1.1 in 1,000 | every 3 weeks |
-| Offset of -14 or +17 clocks on every chip (dangerous only when the third read falls at clock 221) | 5.3 in 10,000 | every 6 weeks |
+| Offset of -14 or +17 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
 | Reset ineffective, generator free-running | 3.3 in 100,000 | about every 2 years |
 | A different start state per chip (average over all chips) | 3.3 in 100,000 | about every 2 years |
-| ...for the 1 chip in 18 that has a dangerous start state | 5.3 in 10,000 to 1.1 in 1,000 | every 3 to 6 weeks |
-| Timing on the edge between -3 and -2, late 1% of the time | 5.4 in a million | every 12 years |
-| Same, late 10% of the time | 5.9 in 100,000 | about once a year |
+| ...for the 1 chip in 32 that has a dangerous start state | 1.1 in 1,000 | every 3 weeks |
+| Timing on the edge between -3 and -2, late 1% of the time | 1.1 in 100,000 | every 6 years |
+| Same, late 10% of the time | 1.1 in 10,000 | every 32 weeks |
 
 Interpretation: a free-running generator, a chip-dependent start state, or timing on a marginal
 edge all fit "real, extremely rare, never seen in testing". A chip-dependent start state would
@@ -247,15 +247,18 @@ into the game. Odds per real game start = glitches per window start x the window
 |---|---|---|---|---|---|---|
 | (b) offset -2 clocks | 140,411 | 13,705 | 9.8% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
 | (c) other start state, dangerous on every start | 140,707 | 12,287 | 8.7% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
-| (c) other start state, dangerous on about half | 108,994 | 3,357 | 3.1% | 4.4 in 10,000 | every 8 weeks | every 6 weeks |
-| (d) offset -3, 1% of reads 1 clock late | 67,018 | 47 | 0.07% | 9.6 in a million | every 7 years | every 12 years |
-| (d) offset -3, 3% late | 142,372 | 435 | 0.31% | 4.2 in 100,000 | every 18 months | |
-| (d) offset -3, 10% late | 251,494 | 2,645 | 1.1% | 1.5 in 10,000 | every 23 weeks | about once a year |
+| (c) a second chip of that kind (run 4's "about half" chip c014, see below) | 32,303 | 3,357 | 10.4% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
+| (c) two chips whose start states are safe (c004, c025) | 76,691 | 0 | 0 | 0 | never | never |
+| (d) offset -3, 1% of reads 1 clock late | 67,018 | 47 | 0.07% | 9.6 in a million | every 7 years | every 6 years |
+| (d) offset -3, 3% late | 142,372 | 435 | 0.31% | 4.2 in 100,000 | every 18 months | every 2 years |
+| (d) offset -3, 10% late | 251,494 | 2,645 | 1.1% | 1.5 in 10,000 | every 23 weeks | every 32 weeks |
 | (a) free-running generator | 69,634 | 194 | 0.28% | 3.8 in 100,000 | every 20 months | about every 2 years |
 
-How the measurements compare with the model: (b), both (c) chips and (a) agree with it to within
-about 25%, mostly through the store share. The (d) behaviours measure 1.8 to 2.5 times the
-model's figure; why is not yet understood. The values written into the top byte are in the
+How the measurements compare with the model: every case agrees to within a factor of 0.9 to 1.4,
+mostly through the store share. An earlier version of the model weighted the third read at clocks
+219 and 221 half each. In fact it is at 221 on every start that can glitch (ROBCHK's own path
+sets it), which explains the (d) cases' earlier 2x gap and means the run's "dangerous on about
+half" chips were really dangerous on every start or on none (REPORT 9.1). The values written into the top byte are in the
 table in "The short answer" above.
 
 Caveats on these figures: each behaviour's starts come from a few chunks (two to eight), so from
@@ -355,15 +358,16 @@ routes:
   exact. It needs no arcade board, and many chips can be tried.
 
 `tools/pokeymodel.py --identify R1 R2 R3` classifies a capture. What it predicts for each
-behaviour, for reads at clocks 42, 96 and 221 (219 for the third read on some starts):
+behaviour, for reads at clocks 42, 96 and 221 (the third read is at 221 on every start with the
+interrupt-counter bit set, the only starts that can glitch; 219 on the others):
 
 | Behaviour | Reads predicted | `--identify` reports | What it would mean |
 |---|---|---|---|
-| Exact: value at the read clock | `$FF $EC $E8` (or `$FF $EC $A3`) | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
-| Fixed offset of -2 clocks | `$FF $B3 $A3` (or `$FF $B3 $8F`) | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
-| Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` (or `$F9 $63 $1F`) | offset +7 | Dangerous on every start, as at -2 |
-| Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score (from -20 to +20, only -14 and +17 are also dangerous, at clock 221 only) |
-| A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 18 is dangerous and would repeat on that machine |
+| Exact: value at the read clock | `$FF $EC $E8` | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
+| Fixed offset of -2 clocks | `$FF $B3 $A3` | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
+| Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` | offset +7 | Dangerous on every start, as at -2 |
+| Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score (from -20 to +20, only -14 and +17 are also dangerous) |
+| A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 32 is dangerous and would repeat on that machine |
 | Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | About 1 start in 32 has the needed pair: rare and spread evenly |
 | Edge between -3 and -2 | mostly `$FE $67 $47`; now and then one read a clock later (`$FF` first, `$B3` second or `$A3` third) | offset -3, with some captures fitting no single position | Dangerous only when the second read is late (`$FE $B3 $47`); rate set by the board, perhaps by temperature |
 | MAME's `$FF $FF $EC` | | emulator lag | Not expected from a real chip: recheck the capture timing |

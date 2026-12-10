@@ -246,7 +246,10 @@ In `bzonec` the stray store hit HITS+1 118 times in 342 starts, and every time t
 
 The start path writes SKCTL = 0 and then 7 (`$5654`, `$567B`), resetting POKEY's polynomial
 counters just before ROBCHK reads RANDOM 42, 96 and 219 or 221 CPU cycles later (`bzonec`: 43, 97,
-220-222).
+220-222). Which of 219 and 221 is set by ROBCHK's own path between the reads (the sign branch on
+INTCT bit 6 at `$6A4C` and the angle-dependent SIN call at `$6A57`): 221 whenever INTCT bit 6 is
+set (218 for angle nibble 0), 219 whenever it is clear. Run 4 logged 921,000 starts with no
+exception. The dangerous pair needs bit 6 set, so its halving read is always at 221.
 
 From MAME 0.285's
 [`pokey.cpp`](https://github.com/mamedev/mame/blob/mame0285/src/devices/sound/pokey.cpp) (fact):
@@ -284,24 +287,27 @@ assumes 2,000 game starts in Atari's testing, which is an assumption.
 | Behaviour | P(pair, bit 6 set) | Odds per start | Interval, one machine | P(seen in testing) |
 |---|---|---|---|---|
 | Exact: value at the read clock (MAME's alignment, no lag) | 0 | 0 | never | 0 |
-| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` or `$8F` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
-| (b) Fixed offset of +7 clocks (Altirra 4.40, see [altirra-check.md](altirra-check.md)): angle read `$63`, halving read `$1F` or `$C7` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
-| (b) Fixed offset of -14 clocks: angle read `$C3`, halving read `$91` at 221 only (`$46` at 219) | 1/2 | 5.3 x 10^-4 | 6 weeks | 65% |
-| (b) Fixed offset of +17 clocks: angle read `$63`, halving read `$F7` at 221 only (`$DE` at 219) | 1/2 | 5.3 x 10^-4 | 6 weeks | 65% |
+| (b) Fixed offset of -2 clocks: angle read `$B3`, halving read `$A3` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of +7 clocks (Altirra 4.40, see [altirra-check.md](altirra-check.md)): angle read `$63`, halving read `$C7` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of -14 clocks: angle read `$C3`, halving read `$91` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (b) Fixed offset of +17 clocks: angle read `$63`, halving read `$F7` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
 | (b) Every other fixed offset from -20 to +20 | 0 | 0 | never | 0 |
 | (a) Reset ineffective, polynomial free-running | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
-| (c) Another fixed start state: fleet average (7,168 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
-| (c) A machine whose chip has a dangerous start state | 0.5 or 1 | 5.3 x 10^-4 to 1.1 x 10^-3 | 3-6 weeks | 65-88% |
-| (d) Offset -3, each read 1 clock late with p = 0.01 | 0.005 | 5.4 x 10^-6 | 12 years | 1.1% |
-| (d) Same, p = 0.1 | 0.056 | 5.9 x 10^-5 | 57 weeks | 11% |
-| (d) Same, p = 0.5 | 0.38 | 4.0 x 10^-4 | 8 weeks | 55% |
+| (c) Another fixed start state: fleet average (4,096 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
+| (c) A machine whose chip has a dangerous start state | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| (d) Offset -3, each read 1 clock late with p = 0.01 | 0.01 | 1.1 x 10^-5 | 6 years | 2.1% |
+| (d) Same, p = 0.03 | 0.03 | 3.2 x 10^-5 | 2 years | 6.1% |
+| (d) Same, p = 0.1 | 0.1 | 1.1 x 10^-4 | 32 weeks | 19% |
+| (d) Same, p = 0.5 | 0.5 | 5.3 x 10^-4 | 6 weeks | 65% |
 
 Notes:
 
-- Fixed offsets were checked from -20 to +20 clocks. Two are dangerous at both halving clocks
-  (-2 and +7) and two at one of them (-14 and +17, at 221 only). Further out, from -64 to +64,
-  no other offset is dangerous at both, and six more (-48, -41, -34, -22, +22, +50) are
-  dangerous at one.
+- The halving read of a dangerous start is always at clock 221 (section 7), so P(pair) is the
+  chance that the angle read has low nibble 3 and the read at 221 has bit 0 set. Earlier
+  versions of this table weighted 219 and 221 half each, which halved the (c) chip case, gave
+  -14 and +17 half the true rate, and made the (d) rows about half what run 4 measured.
+- Fixed offsets were checked from -20 to +20 clocks: four are dangerous on every bit-6 start
+  (-14, -2, +7, +17). From -64 to +64 there are four more (-41, -34, +22, +50).
 - The angle read decides: it must land on a clock whose value has low nibble 3 (`$B3` at -2,
   `$63` at +7). The halving read then has bit 0 set at most nearby clocks.
 - Jitter around offset 0 never gives the pair, so (d) matters only if a board's timing sits at
@@ -312,14 +318,13 @@ Interpretation, against "real but extremely rare, never seen in testing":
 
 - Exact alignment, or any fixed offset from -20 to +20 other than -14, -2, +7 and +17: no
   glitch at all; the race is not the explanation.
-- (b) at -2 or +7 on every chip: every 3 weeks per machine, probably seen in testing. Too
-  common, unless the offset differs between boards. Altirra 4.40 behaves as +7
+- (b) at -14, -2, +7 or +17 on every chip: every 3 weeks per machine, probably seen in testing.
+  Too common, unless the offset differs between boards. Altirra 4.40 behaves as +7
   ([altirra-check.md](altirra-check.md)); MAME behaves as offset 0 with scheduling lag
   (section 7). Neither has been checked against a real chip here.
-- (b) at -14 or +17: every 6 weeks per machine, from the half of starts whose halving read falls
-  at 221 (at 219 the pair never occurs).
 - (a): about every 2 years per machine, evenly spread. Fits "rare", not "some machines repeatedly".
-- (c): the same average, concentrated in about 1 chip in 18. Fits both.
+- (c): the same average, concentrated in about 1 chip in 32, each of which would glitch every
+  3 weeks. Fits "some machines repeatedly", less well "never seen in testing".
 - (d) with small p: tunable from decades to months, and plausibly board- and
   temperature-dependent. Fits "rare".
 
@@ -363,22 +368,33 @@ all these chunks 1.39%. Odds per real game start = glitches per window start x 1
 |---|---|---|---|---|---|---|---|---|---|
 | (b) offset -2 | 4 | 12.0 | 140,411 | 69,962 | 13,705 (3,996/9,709) | 9.8 x 10^-2 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
 | (c) dangerous every start | 4 | 11.5 | 140,707 | 70,241 | 12,287 (3,913/8,374) | 8.7 x 10^-2 | 1.2 x 10^-3 | 3 weeks | 1.1 x 10^-3 |
-| (c) dangerous on about half | 5 | 12.1 | 108,994 | 16,080 | 3,357 (969/2,388) | 3.1 x 10^-2 | 4.4 x 10^-4 | 8 weeks | 5.3 x 10^-4 |
-| (d) offset -3, p = 0.01 | 2 | 6.0 | 67,018 | 321 | 47 (15/32) | 7.0 x 10^-4 | 9.6 x 10^-6 | 7 years | 5.4 x 10^-6 |
-| (d) offset -3, p = 0.03 | 4 | 12.0 | 142,372 | 2,149 | 435 (131/304) | 3.1 x 10^-3 | 4.2 x 10^-5 | 79 weeks | |
-| (d) offset -3, p = 0.1 | 8 | 21.7 | 251,494 | 12,785 | 2,645 (806/1,839) | 1.1 x 10^-2 | 1.5 x 10^-4 | 23 weeks | 5.9 x 10^-5 |
+| (c) "dangerous on about half" (see below): chunk c014, state dangerous at 221 | 1 | 3.0 | 32,303 | 16,080 | 3,357 (969/2,388) | 1.0 x 10^-1 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
+| (c) the same, chunks c004 and c025, states dangerous at 219 only | 2 | 6.0 | 76,691 | 0 | 0 | 0 | 0 | never | 0 |
+| (d) offset -3, p = 0.01 | 2 | 6.0 | 67,018 | 321 | 47 (15/32) | 7.0 x 10^-4 | 9.6 x 10^-6 | 7 years | 1.1 x 10^-5 |
+| (d) offset -3, p = 0.03 | 4 | 12.0 | 142,372 | 2,149 | 435 (131/304) | 3.1 x 10^-3 | 4.2 x 10^-5 | 79 weeks | 3.2 x 10^-5 |
+| (d) offset -3, p = 0.1 | 8 | 21.7 | 251,494 | 12,785 | 2,645 (806/1,839) | 1.1 x 10^-2 | 1.5 x 10^-4 | 23 weeks | 1.1 x 10^-4 |
 | (a) free-running | 5 | 15.0 | 69,634 | 1,089 | 194 (48/146) | 2.8 x 10^-3 | 3.8 x 10^-5 | 88 weeks | 3.3 x 10^-5 |
 
-Comparison with section 8: (b), both (c) cases and (a) agree to within about 25%. The
-share of TEMP1 `$88` starts that leave HITS+1 non-zero is 15-21% here against the 15% (32 of 211)
-the model assumes, which accounts for most of the difference. The (d) cases come out 1.8 to 2.5
-times the model: their TEMP1 `$88` rate is about 1.8 to 1.9 times what the model's P(pair) gives. Not
-yet explained.
+Comparison with section 8: every case agrees with the model to within a factor of 0.9 to 1.4.
+The share of TEMP1 `$88` starts that leave HITS+1 non-zero is 15-21% here against the 15% (32 of
+211) the model assumes, which accounts for most of the difference. Earlier versions of this
+section reported the (d) cases at 1.8 to 2.5 times the model, unexplained: the model then
+weighted the halving read at 219 and 221 half each, but on every bit-6 start it is at 221
+(section 7), which doubles the (d) model figures.
+
+The (c) "dangerous on about half" case was meant to be a chip whose start state is dangerous on
+half the starts: `tools/pick4.py` drew states dangerous at exactly one of the two halving clocks.
+Because the clock is 221 on every start that matters, those states are dangerous on every bit-6
+start (221) or on none (219). Its chunks therefore measure the two extremes, shown separately.
+Two more chunks drawn for it scanned nothing (below).
 
 Caveats: each behaviour's starts come from two to eight chunks, so from a small number of attract
-timelines, and starts within one timeline are correlated; one chunk each of the half-dangerous (c)
-case and of (a) added no window starts. The half-dangerous (c) case draws one chip start state per
-chunk, so its figures come from four chips. Game counters in the summary
+timelines, and starts within one timeline are correlated. Five chunks added no window starts:
+three (a) chunks and one (c) chunk drew the Free Play coinage DIP, under which the credit count
+stays 0 and the start-race script waited for a credit that never came; one more (c) chunk was cut
+short by the end of the run before its warm-up ended. They count in the chunk and hour columns
+but add nothing else. Each (c) chunk uses one chip start state, so the (c) rows come from seven
+chips. Game counters in the summary
 script are being fixed: `games.csv` can merge back-to-back games into one, the `llstart` chunks
 report 0 games, and the `llnat` glitch in 9.3 is missing from the `llnat` glitch count. The table
 above is from the per-start trial logs and the census, which are not affected; the per-game

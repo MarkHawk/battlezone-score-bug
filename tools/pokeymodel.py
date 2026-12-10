@@ -188,13 +188,14 @@ def main():
     print(f'Odds per game start = window ({W_LO:.2%}-{W_HI:.2%}) x INTCT bit 6 (1/2) x P(pair) x '
           f'store reaches the score ({F_STORE:.0%}, bzonea injected; bzonec 0: it rewrites HITS+1). '
           f'Interval at {GW} games a week.')
-    cs = cycs.get('bzone/bzonea')
     c2 = 96
-    tot = sum(v for k, v in cs.items()) if cs else 0
-    c3s = collections.Counter()
-    for k, v in (cs or {}).items(): c3s[k[2]] += v / tot
-    if not c3s: c3s = {219: 0.5, 221: 0.5}
-    print('halving read cycle shares: ' + ', '.join(f'{c}: {s:.2f}' for c, s in sorted(c3s.items())))
+    # The halving read's clock is set by ROBCHK's path, not by chance: the sign branch at $6A4C
+    # (BIT INTCT / BVS) and the SIN call at $6A57 put it at 221 when INTCT bit 6 is set (218 for
+    # angle nibble 0) and at 219 when it is clear (run 4, 921,000 logged starts, no exception).
+    # The pair needs bit 6 set and angle nibble 3, so the read that matters is always at 221.
+    # (Earlier versions weighted 219 and 221 half each, from logs that mixed bit-6 states.)
+    c3s = {221: 1.0}
+    print('halving read clock for the dangerous case: 221 (INTCT bit 6 set; 219 only when it is clear)')
     res, ind, dq, perq = scenario_report(c2, c3s, W_LO, W_HI, F_STORE)
     import math
     NT = 2000   # assumed game starts in Atari's testing (assumption, for the "never seen" column)
