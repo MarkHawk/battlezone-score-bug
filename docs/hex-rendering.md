@@ -22,10 +22,18 @@ The in-game screens for `bzonea` are in `hex/bzonea-*-ingame.png` and look the s
 row of tank icons after the entry, scaled by the top byte, running off the right of the screen;
 rev 2 draws one.
 
-Interpretation: a hex top byte would be obvious on the screen, as a letter among the digits.
-`B` is the hardest to spot, since in this vector font it can pass for an `8` at a glance. So
-the field photos being all-decimal is unlikely to be because hex values rendered invisibly.
-Whether people photographed or reported letter scores is a separate question; the "score in hex"
-story suggests some did.
+**These screenshots show the score before any kill.** Every kill re-adds the top byte in the
+6502's decimal mode (`LDA HITS+1 / ADC #0 / STA HITS+1`, even when nothing carries in), and that
+turns a hex top byte into valid decimal: `$A0` becomes `$00` with the carry dropped, `$F4` becomes
+`$54`, `$3B` becomes `$41`, and `$6A` becomes `$70`. Run 4 caught the last case in natural play
+with a modelled POKEY: a game began with `$6A`, the first kill made it `$70`, and it ended at
+7,003,000. So letters can only be seen in a game photographed, or ended, before its first kill.
+
+Interpretation: a hex top byte would be obvious on the screen as a letter among the digits, but
+only until the first kill. `B` is the hardest to spot, since in this vector font it can pass for
+an `8` at a glance. The field photos being all-decimal is therefore what any cause of a wrong top
+byte would give once the player has scored, and is not evidence against the start race. Whether
+anyone photographed a letter score is a separate question; the "score in hex" story suggests
+some saw one.
 
 All images: RAM-POKED. They show the game's screen, which remains Atari's copyright.
