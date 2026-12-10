@@ -26,8 +26,8 @@ measured in any source checked. **Nothing here has been tested on real hardware.
 for Atari 8-bit computers, which use the same POKEY, is in the
 [pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) repository.
 
-Run 4, a 24-hour run with the modelled POKEY, is still running: its figures here are interim and
-marked as such.
+The figures from run 4, a 24-hour run with the modelled POKEY that finished on 10 December 2026,
+are final.
 
 Everything below separates what was measured from what is interpretation. "In MAME" means in
 the emulator; emulation is not hardware.
@@ -81,22 +81,21 @@ against the start race.** An earlier draft of this write-up argued that it was, 
 probability calculation; that argument was wrong and has been removed.
 
 What the start race predicts instead is a particular mix of decimal values. In run 4's start-race
-chunks (interim, run in progress; final figures to follow), 24,243 stray values were left in the
-top byte across seven modelled behaviours. About 30% were valid decimal as written. After the
-first kill's decimal add they become:
+chunks, 32,672 stray values were left in the top byte across seven modelled behaviours. About 30%
+were valid decimal as written. After the first kill's decimal add they become:
 
-| Top byte after the first kill | Share of start-race glitches (run 4, interim) | Photos with this value |
+| Top byte after the first kill | Share of start-race glitches (run 4) | Photos with this value |
 |---|---|---|
-| 70 | 30.0% | 4 |
-| 96 | 10.1% | 2 |
-| 60 | 2.7% | 0 |
-| 15 | 2.1% | 0 |
-| 55 | 1.8% | 1 |
-| 21 | 1.5% | 1 |
+| 70 | 30.5% | 4 |
+| 96 | 9.9% | 2 |
+| 60 | 2.6% | 0 |
+| 15 | 2.0% | 0 |
+| 55 | 1.6% | 1 |
+| 12 | 1.3% | 1 |
 | any of the 17 reported values | 53% | 23 |
 
-Each of the seven behaviours gives 70 first (29% to 32%) and, where there are more than a few
-dozen glitches, 96 second (9% to 11%), because the two most common raw values are `$6A` and `$96`.
+Every one of the seven behaviours gives 70 first (29% to 31%; 43% in the one with only 47
+glitches) and 96 second (8% to 11%), because the two most common raw values are `$6A` and `$96`.
 Every one of the 17 values in the photos appears in the start race's output. A read glitch gives
 the field picture too, but nothing in it favours 70 and 96.
 
@@ -159,10 +158,9 @@ Looking at it closely:
   the maths routine. The share of interrupt ticks that land in one of them depends on what the
   attract demo is doing, and the measurements so far differ: 0.64% to 0.9% in the earlier attract
   measurements (about 10,600 consecutive ticks, `bzonea`), 0.49% in a short test of the
-  lifelike-POKEY build (36 of 7,392 ticks), and **1.40%** over all of run 4's start-race chunks
-  (750,702 of 53,769,888 ticks; interim, run in progress; final figures to follow). The run 4
-  figure comes from the attract timelines of 25 chunks, so it is the best measurement so far but
-  covers a limited number of attract sequences.
+  lifelike-POKEY build (36 of 7,392 ticks), and **1.39%** over all of run 4's start-race chunks
+  (920,631 of 66,294,816 ticks). The run 4 figure comes from the attract timelines of 32 chunks,
+  so it is the best measurement so far but covers a limited number of attract sequences.
 - The start-up code leaves one of 58 possible values in the index byte. One of them, `$88`, makes
   the motion code's next store land on the score's top byte. It needs a particular pair of POKEY
   random numbers and one bit of the interrupt counter.
@@ -188,10 +186,10 @@ the logged reads) and then asks what a real chip might do instead. **These are m
 Odds per game start are the window rate x 1/2 (the interrupt-counter bit) x the chance of the
 needed pair x the chance the stray store reaches the score (32 of 211, measured).
 
-The table uses run 4's interim window rate of 1.40% (section 4) and the store share of 32 in 211
-measured earlier (`tools/pokeymodel.py --window 0.014`). Earlier versions used 0.49% to 0.9%, which
-made every interval 1.5 to 3 times longer. Run 4 measures the store share directly as about 16%
-to 21% depending on the behaviour, so the real figures may be a little higher still; section 7
+The table uses run 4's window rate of 1.39% (section 4) and the store share of 32 in 211
+measured earlier (`tools/pokeymodel.py --window 0.0139`). Earlier versions used 0.49% to 0.9%,
+which made every interval 1.5 to 3 times longer. Run 4 measures the store share directly as about
+15% to 21% depending on the behaviour, so the real figures may be a little higher still; section 7
 gives the measured odds.
 
 | Real-chip behaviour (model) | Odds per game start | One machine at 300 games a week |
@@ -227,43 +225,43 @@ photo of exactly 9,600,000 in the album: wrong top byte, low byte 00, a game tha
 The same moment with the score bytes printed under each frame:
 [media/start-race-d3-debug.gif](media/start-race-d3-debug.gif) (MODEL-INJECTED).
 
-Run 4 measures the rate for each modelled behaviour. **Interim figures, run in progress (read at
-10:18 on 10 December 2026, about 20 of 24 hours); final figures to follow.** Each start-race chunk
-presses Start only on interrupt ticks that land in a window, rewinding a save state between
-presses; a glitch is a non-zero top byte three frames into the game. Odds per real game start =
-glitches per window start x the window rate (1.40%).
+Run 4 measured the rate for each modelled behaviour (final figures; the run ended at 14:09 on 10
+December 2026). Each start-race chunk presses Start only on interrupt ticks that land in a
+window, rewinding a save state between presses; a glitch is a non-zero top byte three frames
+into the game. Odds per real game start = glitches per window start x the window rate (1.39%).
 
 | Modelled behaviour | Window starts | Glitches | Per window start | Odds per real game start | One machine at 300 games a week | Model (section 6) |
 |---|---|---|---|---|---|---|
-| (b) offset -2 clocks | 107,332 | 10,442 | 9.7% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
-| (c) other start state, dangerous on every start | 91,383 | 7,487 | 8.2% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
+| (b) offset -2 clocks | 140,411 | 13,705 | 9.8% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
+| (c) other start state, dangerous on every start | 140,707 | 12,287 | 8.7% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
 | (c) other start state, dangerous on about half | 108,994 | 3,357 | 3.1% | 4.4 in 10,000 | every 8 weeks | every 6 weeks |
-| (d) offset -3, 1% of reads 1 clock late | 24,271 | 19 | 0.08% | 1.1 in 100,000 | every 6 years | every 12 years |
+| (d) offset -3, 1% of reads 1 clock late | 67,018 | 47 | 0.07% | 9.6 in a million | every 7 years | every 12 years |
 | (d) offset -3, 3% late | 142,372 | 435 | 0.31% | 4.2 in 100,000 | every 18 months | |
-| (d) offset -3, 10% late | 206,715 | 2,217 | 1.1% | 1.5 in 10,000 | every 23 weeks | about once a year |
+| (d) offset -3, 10% late | 251,494 | 2,645 | 1.1% | 1.5 in 10,000 | every 23 weeks | about once a year |
 | (a) free-running generator | 69,634 | 194 | 0.28% | 3.8 in 100,000 | every 20 months | about every 2 years |
 
-How the measurements compare with the model (interim): (b), both (c) chips and (a) agree with it
-to within about 25%, mostly through the store share. The (d) behaviours measure 2 to 2.5 times
-the model's figure; why is not yet understood. The values written into the top byte are in the
+How the measurements compare with the model: (b), both (c) chips and (a) agree with it to within
+about 25%, mostly through the store share. The (d) behaviours measure 1.8 to 2.5 times the
+model's figure; why is not yet understood. The values written into the top byte are in the
 table in "The short answer" above.
 
-Caveats on these figures: each behaviour's starts come from a few chunks (one to six), so from a
-small number of attract timelines, and starts from one timeline are not independent. The
-half-dangerous (c) case draws one chip's start state per chunk, so its four chunks are four
-chips. Some of the run's game counters are wrong and are being fixed in the summary script: the
-per-game log can merge back-to-back games into one, the start-race chunks report no games, and
-the natural-play glitch below is missing from the natural-play glitch count. The start-race
-figures above come from the per-start trial logs, which are not affected; per-game figures in
-natural play (score and length per game) are approximate.
+Caveats on these figures: each behaviour's starts come from a few chunks (two to eight), so from
+a small number of attract timelines, and starts from one timeline are not independent; one chunk
+each of the half-dangerous (c) case and of (a) added no window starts. The half-dangerous (c)
+case draws one chip's start state per chunk, so its figures come from four chips. Some of the
+run's game counters are wrong and are being fixed in the summary script: the per-game log can
+merge back-to-back games into one, the start-race chunks report no games, and the natural-play
+glitch below is missing from the natural-play glitch count. The start-race figures above come
+from the per-start trial logs, which are not affected; per-game figures in natural play (score
+and length per game) are approximate.
 
-**Natural play with a modelled POKEY.** In 42 emulated hours of ordinary play (816 games) with a
+**Natural play with a modelled POKEY.** In 51 emulated hours of ordinary play (984 games) with a
 modelled POKEY in place of MAME's, the bot's ordinary Start press hit the window once, under
 behaviour (b): the game began with `$6A` in the top byte, the first kill made it `$70`, and the
-game ended at 7,003,000 (MODEL-INJECTED, inputs only). Against stock MAME's natural play over 21
-emulated hours (441 games), with the same bot: game length and score per game (apart from that
-one game) are similar, but every modelled behaviour gives about 15% to 40% more tank kills and 15% to
-55% more saucers seen per hour. The model changes over 99% of the game's random reads, so the
+game ended at 7,003,000 (MODEL-INJECTED, inputs only). Against stock MAME's natural play over 27
+emulated hours (561 games), with the same bot: game length and score per game (apart from that
+one game) are similar, but every modelled behaviour gives about 10% to 30% more tank kills and
+10% to 35% more saucers seen per hour. The model changes over 99% of the game's random reads, so the
 enemies and saucers it picks differ; with two or three chunks per behaviour, how much of the
 difference is real is not yet clear.
 
@@ -311,8 +309,8 @@ This shows only that the mechanism works, not that boards did it.
   and a continuous MAME session of 19.6 emulated hours (run 3a) logged the score at every wrap of
   each, with a check for bad digits. It raised no flag. Of the counters watched, the slowest, the
   vector timer, wrapped once in the 19.6 emulated hours.
-  Run 4's single session (interim: 167.8 emulated hours and 165 games so far, in one MAME
-  process) has raised no flag either; the vector timer has wrapped once in it.
+  Run 4's single session (200 emulated hours and 194 games in one MAME process) raised no flag
+  either; the vector timer wrapped once in it.
 
 ## How much was tested
 
@@ -326,7 +324,7 @@ All in MAME 0.285. Full details in [docs/REPORT.md](docs/REPORT.md).
 | Coverage replays | 18.8 | 509 | Run 1 again with instruction coverage (85% of code executed) | |
 | Read-glitch injection | 2.7 | 45 | Forced bad reads in the score add (FAULT-INJECTED) | Every case matched the model; gives the field picture |
 | Run 3a | 54.1 | 306 | Start presses timed into the race window (36,980, stock POKEY), RAM fault census (FAULT-INJECTED), one session of 19.6 emulated hours | Stock POKEY never hits the score |
-| Run 4 (interim, in progress) | 422.5 so far | 2,414 so far (start-race chunks not counted) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | Start race measured for seven modelled behaviours; values after a kill favour 70 and 96; no unexplained write in stock play |
+| Run 4 | 503.8 | 2,847 (start-race chunks not counted) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | Start race measured for seven modelled behaviours; values after a kill favour 70 and 96; no unexplained write in stock play; one fault-injected case of the field picture, on a simulated board that also reset often |
 
 ## What would settle it
 
