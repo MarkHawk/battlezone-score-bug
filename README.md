@@ -264,18 +264,18 @@ table in "The short answer" above.
 Caveats on these figures: each behaviour's starts come from a few chunks (two to eight), so from
 a small number of attract timelines, and starts from one timeline are not independent; one chunk
 each of the half-dangerous (c) case and of (a) added no window starts. The half-dangerous (c)
-case draws one chip's start state per chunk, so its figures come from four chips. Some of the
-run's game counters are wrong and are being fixed in the summary script: the per-game log can
-merge back-to-back games into one, the start-race chunks report no games, and the natural-play
-glitch below is missing from the natural-play glitch count. The start-race figures above come
-from the per-start trial logs, which are not affected; per-game figures in natural play (score
-and length per game) are approximate.
+case draws one chip's start state per chunk, so its figures come from four chips. Game counts
+were corrected on 10 December: the first published counts came from a counter sampled once a
+game frame, which merged a game into the one before when it began within a frame of it (Start
+pressed with a credit during play). They now come from the game's own start (the write to its
+attract flag), which catches every game. The start-race figures above come from the per-start
+trial logs, which were never affected; per-game figures in natural play are approximate.
 
-**Natural play with a modelled POKEY.** In 51 emulated hours of ordinary play (984 games) with a
+**Natural play with a modelled POKEY.** In 51 emulated hours of ordinary play (1,637 games) with a
 modelled POKEY in place of MAME's, the bot's ordinary Start press hit the window once, under
 behaviour (b): the game began with `$6A` in the top byte, the first kill made it `$70`, and the
 game ended at 7,003,000 (MODEL-INJECTED, inputs only). Against stock MAME's natural play over 27
-emulated hours (561 games), with the same bot: game length and score per game (apart from that
+emulated hours (800 games), with the same bot: game length and score per game (apart from that
 one game) are similar, but every modelled behaviour gives about 10% to 30% more tank kills and
 10% to 35% more saucers seen per hour. The model changes over 99% of the game's random reads, so the
 enemies and saucers it picks differ; with two or three chunks per behaviour, how much of the
@@ -335,12 +335,12 @@ All in MAME 0.285. Full details in [docs/REPORT.md](docs/REPORT.md).
 | Run | Emulated hours | Games | What it covered | Result |
 |---|---|---|---|---|
 | Run 1 | 72.8 | 2,118 | Natural play and forced saucer, missile, death and bonus-life sequences (`bzonea`) | No unexplained score write |
-| Run 2 | 410.5 | 8,756 | All three ROM sets, random DIPs, Start and coins at random sub-frame times, scores parked near 100,000 boundaries (RAM-poked, labelled) | No unexplained score write; found the start race (110 writes to the enemy kill counter) |
+| Run 2 | 410.5 | 11,744 | All three ROM sets, random DIPs, Start and coins at random sub-frame times, scores parked near 100,000 boundaries (RAM-poked, labelled) | No unexplained score write; found the start race (110 writes to the enemy kill counter) |
 | Targeted and test runs | 17.9 | 26 | Brute force of kill sequences, the cocktail guard, the protection checks, detector self-tests | Nothing reaches the top byte |
 | Coverage replays | 18.8 | 509 | Run 1 again with instruction coverage (85% of code executed) | |
 | Read-glitch injection | 2.7 | 45 | Forced bad reads in the score add (FAULT-INJECTED) | Every case matched the model; gives the field picture |
-| Run 3a | 54.1 | 306 | Start presses timed into the race window (36,980, stock POKEY), RAM fault census (FAULT-INJECTED), one session of 19.6 emulated hours | Stock POKEY never hits the score |
-| Run 4 | 503.8 | 2,847 (start-race chunks not counted) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | Start race measured for seven modelled behaviours; values after a kill favour 70 and 96; no unexplained write in stock play; one fault-injected case of the field picture, on a simulated board that also reset often |
+| Run 3a | 54.1 | 399 | Start presses timed into the race window (36,980, stock POKEY), RAM fault census (FAULT-INJECTED), one session of 19.6 emulated hours | Stock POKEY never hits the score |
+| Run 4 | 503.8 | 4,178 (start-race chunks not counted) | Modelled POKEY at game start and in natural play (MODEL-INJECTED), fault census, stock play, 24-hour session | Start race measured for seven modelled behaviours; values after a kill favour 70 and 96; no unexplained write in stock play; one fault-injected case of the field picture, on a simulated board that also reset often |
 
 ## What would settle it
 

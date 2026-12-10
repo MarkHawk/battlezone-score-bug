@@ -394,11 +394,9 @@ three (a) chunks and one (c) chunk drew the Free Play coinage DIP, under which t
 stays 0 and the start-race script waited for a credit that never came; one more (c) chunk was cut
 short by the end of the run before its warm-up ended. They count in the chunk and hour columns
 but add nothing else. Each (c) chunk uses one chip start state, so the (c) rows come from seven
-chips. Game counters in the summary
-script are being fixed: `games.csv` can merge back-to-back games into one, the `llstart` chunks
-report 0 games, and the `llnat` glitch in 9.3 is missing from the `llnat` glitch count. The table
-above is from the per-start trial logs and the census, which are not affected; the per-game
-figures in 9.3 are approximate.
+chips. Game counts were corrected
+on 10 December (section 13); the table above is from the per-start trial logs and the census,
+which were not affected. The per-game figures in 9.3 are approximate.
 
 ### 9.2 The values the race leaves in HITS+1
 
@@ -442,16 +440,20 @@ RANDOM read replaced by the model (over 99% of reads changed).
 
 | | Chunks | Emu h | Games | Score/game (k) | Game length s | Tanks/h | Missiles/h | Saucer kills/h | Deaths/h | Saucers seen/h |
 |---|---|---|---|---|---|---|---|---|---|---|
-| stock `nmi` | 9 | 27.0 | 561 | 4.07 | 143 | 67.2 | 3.2 | 11.4 | 112.9 | 34.9 |
-| (b) | 2 | 6.0 | 128 | 60.09 | 156 | 78.2 | 0.9 | 16.1 | 125.6 | 39.7 |
-| (c) every start | 4 | 11.6 | 208 | 5.16 | 137 | 87.9 | 1.6 | 17.9 | 126.3 | 47.3 |
-| (c) about half | 3 | 9.0 | 200 | 5.18 | 147 | 75.7 | 1.6 | 16.3 | 125.8 | 41.1 |
-| (d) p = 0.01 | 2 | 6.0 | 155 | 4.21 | 127 | 79.9 | 2.9 | 12.6 | 118.8 | 42.5 |
-| (d) p = 0.03 | 2 | 6.0 | 168 | 3.68 | 116 | 82.8 | 3.3 | 9.9 | 117.8 | 39.2 |
-| (d) p = 0.1 | 3 | 6.3 | 140 | 4.94 | 147 | 76.0 | 1.1 | 15.8 | 117.4 | 41.0 |
-| (a) | 2 | 6.0 | 121 | 5.59 | 165 | 74.8 | 0.5 | 16.9 | 122.1 | 40.6 |
+| stock `nmi` | 9 | 27.0 | 793 | 4.07 | 101 | 67.2 | 3.2 | 11.4 | 112.9 | 34.9 |
+| (b) | 2 | 6.0 | 174 | 60.09 | 115 | 78.2 | 0.9 | 16.1 | 125.6 | 39.7 |
+| (c) every start | 4 | 11.6 | 306 | 5.16 | 93 | 87.9 | 1.6 | 17.9 | 126.3 | 47.3 |
+| (c) about half | 3 | 9.0 | 296 | 5.18 | 99 | 75.7 | 1.6 | 16.3 | 125.8 | 41.1 |
+| (d) p = 0.01 | 2 | 6.0 | 216 | 4.21 | 91 | 79.9 | 2.9 | 12.6 | 118.8 | 42.5 |
+| (d) p = 0.03 | 2 | 6.0 | 237 | 3.68 | 83 | 82.8 | 3.3 | 9.9 | 117.8 | 39.2 |
+| (d) p = 0.1 | 3 | 6.3 | 201 | 4.94 | 102 | 76.0 | 1.1 | 15.8 | 117.4 | 41.0 |
+| (a) | 2 | 6.0 | 179 | 5.59 | 112 | 74.8 | 0.5 | 16.9 | 122.1 | 40.6 |
 
-(Super-tank kills were 0 per hour in every row.) The (b) score per game includes one game of
+(Super-tank kills were 0 per hour in every row.) Games: the per-game log's rows split by the
+lives setting (a row can hold back-to-back games), so they differ slightly from the start check's
+totals (800 stock, 1,637 modelled; two chunks lack the check). Game length is play time over
+games. Score per game is the mean of the scores the log recorded, one per row (the last game of
+a merged row), so it is a sample of games, not a total over them. The (b) score per game includes one game of
 7,003,000: the bot's ordinary Start press hit the window, the game began with HITS+1 = `$6A`
 (M.FOR1 store, `$6366`), the first kill's add made it `$70` (`$601B`, carry 0), and the game ended
 at 7,003,000 (MODEL-INJECTED, inputs only, `bzonea`). Without it, (b) is about 5.4 thousand per
@@ -540,7 +542,7 @@ hour and a stored table entry 3.7 times per hour (2 of 11 with hex digits). The 
 `vgwin` and `warmup` models showed almost nothing at their probabilities. Two fault chunks were
 killed when run 3 was stopped and their partial census was lost.
 
-Run 4: 31 fault chunks, 90.6 emulated hours, 679 games, over eight models at p = 10^-9 to
+Run 4: 31 fault chunks, 90.6 emulated hours, 815 games, over eight models at p = 10^-9 to
 10^-6. The `warmup` model at p = 10^-8 and above showed as frequent resets (29-629 per emulated
 hour), stalls and hex digits; `bit`, `chiphi` and `random` at 10^-7 as resets and stalls. The
 `stored` model at p = 10^-6 changed the stored score 5 times in 3 emulated hours (1 with a hex
@@ -604,15 +606,23 @@ All in MAME 0.285.
 | Run | Emulated h | Games | Modes | What it ruled out or showed |
 |---|---|---|---|---|
 | Run 1 | 72.8 | 2,118 | `bzonea`, fixed DIPs; natural play, missile and super-tank modes, fuzz (RAM-POKED) | No unexplained score write; every software path of section 4 |
-| Run 2 | 410.5 | 8,756 | `bzone`/`bzonea`/`bzonec`, random DIPs; Start and coins at random sub-frame times (inputs only), parked scores (RAM-POKED), fuzz | No unexplained score write; 110 notes that revealed the start race |
+| Run 2 | 410.5 | 11,744 | `bzone`/`bzonea`/`bzonec`, random DIPs; Start and coins at random sub-frame times (inputs only), parked scores (RAM-POKED), fuzz | No unexplained score write; 110 notes that revealed the start race |
 | Targeted and tests | 17.9 | 26 | brute force, odd cases, detector self-tests, guard and protection probes | Section 4, 5 |
 | Coverage replays | 18.8 | 509 | run 1 again with instruction coverage | 85% of code executed |
 | Read-glitch injection | 2.7 | 45 | FAULT-INJECTED reads in the add | Section 10 |
-| Run 3a | 54.1 | 306 | start race with stock POKEY (36,980 window presses), fault census, POKEY variance (FAULT-INJECTED), one session of 19.6 emulated hours | Stock MAME cannot reach the score by the race |
-| Run 4 | 503.8 | 2,847 (start-race chunks not counted) | lifelike POKEY at game start (30%) and in natural play (20%), fault census (25%), stock play (25%), 24 h session | Section 9: start race measured for seven modelled behaviours; post-kill values favour 70 and 96; one fault-injected `topclean` on a board that also reset often (11.1); no unexplained write in stock play |
+| Run 3a | 54.1 | 399 | start race with stock POKEY (36,980 window presses), fault census, POKEY variance (FAULT-INJECTED), one session of 19.6 emulated hours | Stock MAME cannot reach the score by the race |
+| Run 4 | 503.8 | 4,178 (start-race chunks not counted) | lifelike POKEY at game start (30%) and in natural play (20%), fault census (25%), stock play (25%), 24 h session | Section 9: start race measured for seven modelled behaviours; post-kill values favour 70 and 96; one fault-injected `topclean` on a board that also reset often (11.1); no unexplained write in stock play |
 
-Total before run 4: about 577 emulated hours and 11,760 games; with run 4, about 1,081 emulated
-hours and 14,607 games.
+Total before run 4: about 577 emulated hours and 14,841 games; with run 4, about 1,081 emulated
+hours and 19,019 games.
+
+Game counts corrected 10 December. The first published counts (run 2 8,756, run 3a 306, run 4
+2,847; total 14,607) came from a counter sampled once a game frame, which merged a game into the
+one before when it began within a frame of it (Start pressed with a credit during play, so the
+next game begins at game over). The counts above come from the start check on the write to
+ATRACT, which sees every game start. 18 of run 2's 148 chunk summaries predate that check and
+keep the old count, so run 2's figure is still a slight undercount. Run 1 and the other rows
+are unchanged.
 
 ## 14. Open questions
 
