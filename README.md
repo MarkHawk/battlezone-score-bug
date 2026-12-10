@@ -179,8 +179,16 @@ never hit.
 A real chip has no scheduling lag, and the exact clock on which it releases its reset and latches
 a read is not documented to within a few cycles. So the values on a real board are unknown.
 
-A second emulator, Altirra, models this part of POKEY differently: see
-[docs/altirra-check.md](docs/altirra-check.md).
+**Two emulators disagree.** MAME's POKEY gives a harmless result here (above). Altirra, the
+Atari 8-bit emulator, models the chip with its random-number generator 8 clocks further on after
+the reset. With Altirra's behaviour the reads are `$63` and then `$1F` or `$C7`: the dangerous
+pair, on every start of the upright versions (`bzone`, `bzonea`), so the score is at risk whenever
+the start lands in the window with the interrupt-counter bit set. The
+[pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) program shows MATCH in Altirra
+for this reason. Neither emulator's behaviour at this point has been checked against a real chip.
+If real chips behaved like Altirra's model, a busy cabinet would glitch about every 3 weeks, which
+does not fit "extremely rare, never recreated in testing". Real hardware decides. Details, with
+the places in Altirra's source: [docs/altirra-check.md](docs/altirra-check.md).
 
 ### 6. The model
 
@@ -197,8 +205,10 @@ gives the measured odds.
 
 | Real-chip behaviour (model) | Odds per game start | One machine at 300 games a week |
 |---|---|---|
-| Timing exactly at the read clock, or offset by -4, -3, -1 or +1 to +4 clocks | 0 | never |
+| Timing exactly at the read clock, or any fixed offset from -20 to +20 clocks except the four below | 0 | never |
 | Offset of -2 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
+| Offset of +7 clocks on every chip (how Altirra models POKEY) | 1.1 in 1,000 | every 3 weeks |
+| Offset of -14 or +17 clocks on every chip (dangerous only when the third read falls at clock 221) | 5.3 in 10,000 | every 6 weeks |
 | Reset ineffective, generator free-running | 3.3 in 100,000 | about every 2 years |
 | A different start state per chip (average over all chips) | 3.3 in 100,000 | about every 2 years |
 | ...for the 1 chip in 18 that has a dangerous start state | 5.3 in 10,000 to 1.1 in 1,000 | every 3 to 6 weeks |
@@ -351,7 +361,8 @@ behaviour, for reads at clocks 42, 96 and 221 (219 for the third read on some st
 |---|---|---|---|
 | Exact: value at the read clock | `$FF $EC $E8` (or `$FF $EC $A3`) | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
 | Fixed offset of -2 clocks | `$FF $B3 $A3` (or `$FF $B3 $8F`) | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
-| Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score |
+| Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` (or `$F9 $63 $1F`) | offset +7 | Dangerous on every start, as at -2 |
+| Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score (from -20 to +20, only -14 and +17 are also dangerous, at clock 221 only) |
 | A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 18 is dangerous and would repeat on that machine |
 | Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | About 1 start in 32 has the needed pair: rare and spread evenly |
 | Edge between -3 and -2 | mostly `$FE $67 $47`; now and then one read a clock later (`$FF` first, `$B3` second or `$A3` third) | offset -3, with some captures fitting no single position | Dangerous only when the second read is late (`$FE $B3 $47`); rate set by the board, perhaps by temperature |
@@ -370,6 +381,10 @@ behaviour, for reads at clocks 42, 96 and 221 (219 for the third read on some st
   credited there.
 - The [MAME team](https://www.mamedev.org/), whose emulator and POKEY source made the measurements
   possible.
+- **Avery Lee**, for [Altirra](https://www.virtualdub.org/altirra.html): the emulator, whose
+  result is discussed in [docs/altirra-check.md](docs/altirra-check.md), and its source (version
+  4.40, GPL) and Hardware Reference Manual, read to check the POKEY and ANTIC timing. No Altirra
+  code is used in this repository.
 - The contributors to the Arcade Museum
   [score-bug photo album](https://forums.arcade-museum.com/media/albums/bz-score-bug-glitch-pics.841/).
 
