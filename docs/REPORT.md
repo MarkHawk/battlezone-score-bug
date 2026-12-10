@@ -443,11 +443,13 @@ RANDOM read replaced by the model (over 99% of reads changed).
 | stock `nmi` | 9 | 27.0 | 793 | 4.07 | 101 | 67.2 | 3.2 | 11.4 | 112.9 | 34.9 |
 | (b) | 2 | 6.0 | 174 | 60.09 | 115 | 78.2 | 0.9 | 16.1 | 125.6 | 39.7 |
 | (c) every start | 4 | 11.6 | 306 | 5.16 | 93 | 87.9 | 1.6 | 17.9 | 126.3 | 47.3 |
-| (c) about half | 3 | 9.0 | 296 | 5.18 | 99 | 75.7 | 1.6 | 16.3 | 125.8 | 41.1 |
+| (c) dangerous at one halving clock | 3 | 9.0 | 296 | 5.18 | 99 | 75.7 | 1.6 | 16.3 | 125.8 | 41.1 |
 | (d) p = 0.01 | 2 | 6.0 | 216 | 4.21 | 91 | 79.9 | 2.9 | 12.6 | 118.8 | 42.5 |
 | (d) p = 0.03 | 2 | 6.0 | 237 | 3.68 | 83 | 82.8 | 3.3 | 9.9 | 117.8 | 39.2 |
 | (d) p = 0.1 | 3 | 6.3 | 201 | 4.94 | 102 | 76.0 | 1.1 | 15.8 | 117.4 | 41.0 |
 | (a) | 2 | 6.0 | 179 | 5.59 | 112 | 74.8 | 0.5 | 16.9 | 122.1 | 40.6 |
+
+(c) dangerous at one halving clock: three chips; one dangerous at 221 (every INTCT bit 6 start), two only at 219 (never; section 7).
 
 (Super-tank kills were 0 per hour in every row.) Games: the per-game log's rows split by the
 lives setting (a row can hold back-to-back games), so they differ slightly from the start check's
