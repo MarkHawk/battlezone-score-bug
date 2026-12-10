@@ -179,6 +179,9 @@ never hit.
 A real chip has no scheduling lag, and the exact clock on which it releases its reset and latches
 a read is not documented to within a few cycles. So the values on a real board are unknown.
 
+A second emulator, Altirra, models this part of POKEY differently: see
+[docs/altirra-check.md](docs/altirra-check.md).
+
 ### 6. The model
 
 `tools/pokeymodel.py` reimplements MAME's POKEY random-number generator exactly (it reproduces
