@@ -30,7 +30,7 @@ do not commit or publish them.
 ## Models only (no ROMs needed)
 
 ```
-python3 tools/pokeymodel.py                   # MAME's RANDOM after reset, and the what-if table (report section 8)
+python3 tools/pokeymodel.py --window 0.014    # MAME's RANDOM after reset, and the what-if table (report section 8) at a 1.40% window rate
 python3 tools/pokeymodel.py --identify B3 A3 47   # classify three captured reads from a real board
 python3 tools/adcmodel.py                     # decimal ADC tables (report section 10)
 ```

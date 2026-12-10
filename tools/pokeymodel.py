@@ -154,6 +154,11 @@ def fmt_interval(o, games_week):
     return f'{weeks/52:.0f} years'
 
 def main():
+    # --window RATE: share of game starts whose Start NMI lands in a window (default: run 4's
+    # interim measurement over its llstart chunks, 1.40%; earlier attract measurements gave 0.49-0.9%)
+    w = 0.014
+    if '--window' in sys.argv:
+        i = sys.argv.index('--window'); w = float(sys.argv[i + 1]); del sys.argv[i:i + 2]
     paths = sys.argv[1:] or (glob.glob('out/run3/w*/c*-startrace-*/trials.csv*') + glob.glob('out/pv/*/trials.csv'))
     trials = load(paths)
     by_set = collections.defaultdict(list)
@@ -168,7 +173,7 @@ def main():
     print('\nMAME RANDOM after reset, clocks 0-100: ' + ' '.join(f'{rnd(p):02X}' for p in range(101)))
 
     print('\n=== Part 2: real-chip what-ifs (MODEL) ===')
-    W_LO, W_HI = 0.0064, 0.009          # share of game starts whose Start NMI lands in a window (measured)
+    W_LO = W_HI = w                     # share of game starts whose Start NMI lands in a window (measured)
     F_STORE = 32 / 211                  # bzonea, injected: TEMP1=$88 window starts that left HITS+1 non-zero
     GW = 300
     print(f'Odds per game start = window ({W_LO:.2%}-{W_HI:.2%}) x INTCT bit 6 (1/2) x P(pair) x '
