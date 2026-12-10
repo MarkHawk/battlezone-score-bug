@@ -12,3 +12,8 @@ snap/
 *.mng
 *.inp
 __pycache__/
+# scratch and raw recordings (the media/ GIFs are committed on purpose)
+scratch/
+*.avi
+*.wav
+*.mp4
