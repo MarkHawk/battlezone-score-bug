@@ -311,9 +311,13 @@ Notes:
   versions of this table weighted 219 and 221 half each, which halved the (c) chip case, gave
   -14 and +17 half the true rate, and made the (d) rows about half what run 4 measured.
 - Fixed offsets were checked from -20 to +20 clocks: four are dangerous on every bit-6 start
-  (-14, -2, +7, +17). From -64 to +64 there are four more (-41, -34, +22, +50).
-- The angle read decides: it must land on a clock whose value has low nibble 3 (`$B3` at -2,
-  `$63` at +7). The halving read then has bit 0 set at most nearby clocks.
+  (-14, -2, +7, +17). From -64 to +64 there are four more (-41, -34, +22, +50). Within the range
+  pokey-reset-test fits (-16 to +16) that leaves three: -14, -2 and +7.
+- Judging the pair at 221 alone, as pokey-reset-test v1.2 does, changes no figure in this table:
+  it already uses 221 only, and the 219 read happens only when `$88` is impossible. Rechecked with
+  v1.2's `tools/pokeymodel.py` (15 December 2026).
+- The angle read decides: it must land on a clock whose value has low nibble 3 (`$C3` at -14,
+  `$B3` at -2, `$63` at +7 and +17). The halving read then has bit 0 set at most nearby clocks.
 - Jitter around offset 0 never gives the pair, so (d) matters only if a board's timing sits at
   the -3/-2 boundary.
 - A stuck all-zero polynomial gives TEMP1 `$00` or `$A5`: never.

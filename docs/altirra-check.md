@@ -20,10 +20,12 @@ POKEY section.
   - Altirra's WSYNC release (cycle 105) and refresh slots (25, 29, ..., 57) are the ones
     `tools/timing.py` uses.
 - **Danger at +7:**
-  - +7 is not in the range the report's model table covers (-4 to +4). It is dangerous: angle
-    read `$63` (low nibble 3), halving read `$C7` at clock 221 (bit 0 set).
+  - +7 is one of three fixed offsets in the program's fit range (-16 to +16) that give TEMP1
+    `$88`: -14, -2 and +7 (REPORT section 8 also lists +17, from -20 to +20). At +7 the angle
+    read is `$63` (low nibble 3) and the halving read `$C7` at clock 221 (bit 0 set).
   - On a Battlezone board that behaved like Altirra's POKEY, every window start with INTCT bit 6
-    set would make TEMP1 `$88`, just like the -2 offset in REPORT section 8.
+    set would make TEMP1 `$88`, just as at -14 and -2 in REPORT section 8. Altirra's MATCH is
+    what its model of the chip predicts, not a quirk of the test.
 - **Plausibility:**
   - If every real POKEY behaved like this, the odds would be about 1 in 950 game starts: every
     3 weeks per machine at 300 games a week, and an 88% chance of being seen in 2,000 test starts.
@@ -67,7 +69,8 @@ These are exactly the values reported from Altirra.
 
 **Other dangerous offsets.** Scanning offsets -20 to +20, the angle nibble is 3 with bit 0 set at
 221 at -14, -2, +7 and +17. From -64 to +64 four more do the same (-41, -34, +22, +50).
-REPORT section 8 now lists them (it covered -4 to +4 when this note was drafted).
+REPORT section 8 now lists them (it covered -4 to +4 when this note was drafted). Within the
+program's fit range, -16 to +16, the dangerous ones are -14, -2 and +7.
 
 ## 2. How Altirra 4.40 emulates the parts that matter
 
@@ -245,9 +248,9 @@ same clock.
 | `bzonec` | 43 `$7C`, 97 `$31`, 220 `$8F`, 221 `$C7`, 222 `$63` | `$2D` (angle nibble 1: not dangerous; the section 5 guard would undo it anyway) |
 
 So on `bzone` and `bzonea`, every window start with bit 6 set would give TEMP1 = `$88`, as at the
--2 offset in REPORT section 8.
+-14 and -2 offsets in REPORT section 8.
 
-## 6. Self-calibration for a v1.1 (proposal only; the release is unchanged)
+## 6. Self-calibration (history: proposed after the v1.0 preview; checks 1 and 2 are in v1.2)
 
 Three checks that a real machine could run, whose right answers follow from Altirra's code or
 from our own cycle counting:
@@ -280,7 +283,7 @@ and Altirra before a release.
 
 Same formula and inputs as REPORT section 8 (window 1.39%, bit 6 one half, store reaches the score
 32 of 211, 300 games a week per machine, 2,000 test starts assumed). At +7, P(pair | bit 6) = 1, the
-same as -2:
+same as -14 and -2:
 
 | Store reaches the score | Odds per game start | One machine at 300 a week | P(seen in 2,000 test starts) |
 |---|---|---|---|

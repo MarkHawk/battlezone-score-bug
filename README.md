@@ -180,12 +180,16 @@ A real chip has no scheduling lag, and the exact clock on which it releases its 
 a read is not documented to within a few cycles. So the values on a real board are unknown.
 
 **Two emulators disagree.** MAME's POKEY gives a harmless result here (above). Altirra, the
-Atari 8-bit emulator, models the chip with its random-number generator 8 clocks further on after
-the reset. With Altirra's behaviour the reads are `$63` and then `$C7`: the dangerous
-pair, on every start of the upright versions (`bzone`, `bzonea`), so the score is at risk whenever
-the start lands in the window with the interrupt-counter bit set. The
-[pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) program shows MATCH in Altirra
-for this reason. Neither emulator's behaviour at this point has been checked against a real chip.
+Atari 8-bit emulator, models the chip so that each read returns the generator 7 clocks further on
+than an exact chip would (offset +7). With Altirra's behaviour the reads are `$63` and then `$C7`:
+the dangerous pair, on every start of the upright versions (`bzone`, `bzonea`), so the score is at
+risk whenever the start lands in the window with the interrupt-counter bit set. Of the fixed
+offsets the test program tries (-16 to +16 clocks), three give TEMP1 = `$88`: -14, -2 and +7.
+Altirra's POKEY lands on +7, one of the three, which is why
+[pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) v1.1 showed MATCH in Altirra
+4.40: it is what Altirra's model of the chip predicts, not a quirk of the test. v1.2 has not
+been run in Altirra. Neither emulator's behaviour at this point has been checked against a real
+chip.
 If real chips behaved like Altirra's model, a busy cabinet would glitch about every 3 weeks, which
 does not fit "extremely rare, never recreated in testing". Real hardware decides. Details, with
 the places in Altirra's source: [docs/altirra-check.md](docs/altirra-check.md).
@@ -230,7 +234,8 @@ The table uses run 4's window rate of 1.39% (section 4) and the store share of 3
 measured earlier (`tools/pokeymodel.py --window 0.0139`). Earlier versions used 0.49% to 0.9%,
 which made every interval 1.5 to 3 times longer. Run 4 measures the store share directly as about
 15% to 21% depending on the behaviour, so the real figures may be a little higher still; section 7
-gives the measured odds.
+gives the measured odds. The table already judges the pair at clock 221 alone, so the 221-only rule
+above changes none of its figures (checked with pokey-reset-test v1.2's `tools/pokeymodel.py`).
 
 | Real-chip behaviour (model) | Odds per game start | One machine at 300 games a week |
 |---|---|---|
@@ -394,7 +399,7 @@ interrupt-counter bit set, the only starts that can glitch; 219 on the others):
 |---|---|---|---|
 | Exact: value at the read clock | `$FF $EC $E8` | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
 | Fixed offset of -2 clocks | `$FF $B3 $A3` | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
-| Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` | offset +7 | Dangerous on every start, as at -2 |
+| Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` | offset +7 | Dangerous on every start, as at -14 and -2 |
 | Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score (from -20 to +20, only -14 and +17 are also dangerous) |
 | A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 32 is dangerous and would repeat on that machine |
 | Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | About 1 start in 32 has the needed pair: rare and spread evenly |
