@@ -88,17 +88,16 @@ the scripts that check it were written independently.
 The SKCTL case (lines 2815-2928) acts only when the value changes and init mode (bits 0-1 both 0)
 is entered or left.
 
-- **Entering init (lines 2856-2861):** the polynomial counters are left running. The comment
-  says "Don't reset poly counters at this point -- we need to keep them going in order to
-  emulate the shift-out". It records the time init started (`mPolyShutOffTime`, line 2860).
+- **Entering init (lines 2856-2861):** the polynomial counters are left running; a comment
+  there gives the reason as emulating the serial shift-out. It records the time init started
+  (`mPolyShutOffTime`, line 2860).
 - **Leaving init (lines 2862-2883):** the 9-bit and 17-bit counters are set to 0 (line 2881).
-  Their time base is set to one cycle after the write (`mLastPolyTime = ... + 1`, line 2882).
-  So counter 0 is at the write cycle + 1, and the counter is (read cycle - write cycle - 1).
+  Their time base (`mLastPolyTime`, line 2882) is set to one cycle after the write. So counter 0
+  is at the write cycle + 1, and the counter is (read cycle - write cycle - 1).
 - **Start state:** a cleared register. `src/ATAudio/source/pokeytables.cpp`,
   `ATPokeyTables::ATPokeyTables()` (lines 23-75), builds the 17-bit sequence from 0 with XNOR
-  feedback (lines 65-70). The comment at lines 44-52 says RANDOM "reports the INVERTED state of
-  these bits (the Q' output of the flip flops is connected to the data bus). This means that even
-  though we clear the register to 0, it reads as FF."
+  feedback (lines 65-70). The comment at lines 44-52 explains that RANDOM returns the inverted
+  state of the register bits, so a register cleared to 0 reads as `$FF`.
 - **The length of init doesn't matter.** Leaving init always starts from 0, so our 56-clock reset
   gap (the same as Battlezone's) gives the same release state as any other gap.
 
@@ -127,9 +126,9 @@ is entered or left.
 - **One bus access per cycle (`src/Altirra/h/cpumachine.inl`):** the CPU makes exactly one bus
   access per cycle (`kStateRead` line 218, `kStateWrite` line 332, each ending the cycle). The
   SKCTL write and the RANDOM read are therefore timed by the same rule.
-- **Refresh (`src/Altirra/source/antic.cpp`, line 2649):** "Refresh does 9 cycles every 4 starting
-  at cycle 25". This is `STEALS` in `tools/timing.py`. The trial runs with DMACTL = 0 and NMIs
-  off, so refresh is the only DMA, and the status lines do no DMA during a trial.
+- **Refresh (`src/Altirra/source/antic.cpp`, line 2649):** a comment gives refresh as 9 cycles,
+  4 apart, from horizontal cycle 25. This is `STEALS` in `tools/timing.py`. The trial runs with
+  DMACTL = 0 and NMIs off, so refresh is the only DMA, and the status lines do no DMA during a trial.
 - **WSYNC (`antic.cpp`):**
   - The write is handled at lines 1846-1854, including the cycle-104 case.
   - The CPU is released at horizontal cycle 105 (lines 701-708). That is `RESUME = 105` in
@@ -147,20 +146,26 @@ is entered or left.
   - `src/ATTest/source/TestEmu_PokeyTimers.cpp` uses SKCTL = 0 then `$23` (lines 238-239), but
     only for timers.
   - `TestEmu_PokeyPots.cpp` covers the pots.
-- **Hardware comment:** the only comment about checking against hardware near this code is in
-  `pokeytables.cpp`, lines 56-57, on the 9-bit polynomial: "Note: This one is actually verified
-  against a real Atari. At WSYNC time, the pattern goes: 00 DF EE 16 B9....".
+- **Hardware comment:** when this note was drafted, the only comment about checking against
+  hardware found near this code was in `pokeytables.cpp`, lines 56-57, on the 9-bit polynomial:
+  in our words, that it was checked on a real Atari and that reads at WSYNC give the run
+  `00 DF EE 16 B9`.
   - Our restatement of Altirra's 9-bit rule produces that pattern for reads 114 cycles apart,
     from one starting point (counter 381).
-  - So the comment pins down the 9-bit polynomial, its bit order and its inversion. It does not
-    pin down the phase after a reset.
+  - At most, that would pin down the 9-bit polynomial, its bit order and its inversion, not the
+    phase after a reset.
+  - That reading of the source was not repeated for pokey-reset-test v1.2, which cites only the
+    Altirra Hardware Reference Manual for the pattern (section 5.5, "9/17-bit noise generator",
+    page 112). The manual gives the run but does not say it was checked on hardware, so v1.2
+    treats its 9-bit line as information only.
 - **Change log (`src/Altirra/res/changes.txt`):** the 17-bit phase has been corrected several
-  times. That suggests it was measured, but the measurements are not in the source.
-  - 1.3 (2009): "Fixed 17-bit noise register polynomial and shift direction"; init mode "now
-    resets ... polynomial shift registers".
-  - 1.8 (2010): "Fixed RANDOM offset in 17-bit noise generator mode".
-  - 2.30 (2013): "Corrected start timing of polynomial counters".
-  - 2.80 (2016): "Improved RANDOM emulation when switching in and out of init mode".
+  times. That suggests it was measured, but the measurements are not in the source. In our
+  words:
+  - 1.3 (2009): the 17-bit polynomial and its shift direction were fixed, and init mode was
+    made to reset the polynomial shift registers.
+  - 1.8 (2010): the RANDOM offset in 17-bit mode was fixed.
+  - 2.30 (2013): the start timing of the polynomial counters was corrected.
+  - 2.80 (2016): RANDOM was improved when switching in and out of init mode.
 
 ## 3. Our trial against Altirra's rule
 
@@ -330,12 +335,21 @@ program was written to answer, and only real-hardware results can settle it.
   each, but on every start that can glitch the read is at 221. With that, -14 and +17 are as
   dangerous as -2 and +7, and run 4's (d) measurements agree with the model (REPORT 8 and 9.1).
 - Altirra and Avery Lee are credited in the README.
+- 15 December 2026, for pokey-reset-test v1.2: links point at the v1.2 release; older versions
+  are labelled as history. The fit range (-16 to +16) has three dangerous offsets, -14, -2 and
+  +7, and +7 is where Altirra's POKEY lands. v1.2 judges danger from the halving read at 221
+  only (README, "Which read matters"); for every fixed offset that gives the same answer as before.
+  Section 6 says which checks v1.2 adopted. Verbatim quotes from Altirra's source were replaced by
+  descriptions in our own words.
 
 ## Credits
 
 **Altirra**, by Avery Lee: <https://www.virtualdub.org/altirra.html>.
 - Version 4.40, source read for this check only.
-- Altirra is GPL. No Altirra code was copied into either repository. Function names, line numbers
-  and short comments are quoted for reference.
+- Altirra is GPL. No Altirra code or comments are copied into either repository. File and
+  function names and line numbers are given for reference; what the code and comments say is
+  described in our own words.
+- **Altirra Hardware Reference Manual** (Avery Lee), section 5.5, "9/17-bit noise generator", page
+  112: the source pokey-reset-test v1.2 cites for the 9-bit pattern.
 
 **MAME 0.285**, `src/devices/sound/pokey.cpp` (BSD-3-Clause).
