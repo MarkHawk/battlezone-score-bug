@@ -1,12 +1,17 @@
 # Checking the Altirra result
 
 Status: reviewed and published with the write-up, 10 December 2026. Linked from the README's
-POKEY section.
+POKEY section. Updated 15 December 2026 for
+[pokey-reset-test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2), the
+current release (see "Changes since the draft"). Version numbers below that are older than v1.2
+are history: the runs this note checks were made with them.
 
 ## Summary
 
-- In Altirra 4.40 (PAL, XL/XE), pokey-reset-test v1.0 preview gave MATCH, code `B223Z-23WAK-VBF4`:
-  a fixed offset of +7 clocks at all 241 sweep clocks, none varying.
+- In Altirra 4.40 (PAL, XL/XE), pokey-reset-test v1.0 preview (history) gave MATCH, code
+  `B223Z-23WAK-VBF4`: a fixed offset of +7 clocks at all 241 sweep clocks, none varying. v1.1,
+  with the same measurement code, gave the same result (pokey-reset-test's release notes). v1.2
+  has not been run in Altirra.
 - That result follows exactly from how Altirra emulates POKEY, and not from our cycle counting.
   - **Altirra's RANDOM sequence:** it is MAME's sequence 8 clocks further on.
   - **Altirra's counter start:** the counter starts 1 cycle after the SKCTL = 7 write.
@@ -159,7 +164,8 @@ is entered or left.
 
 ## 3. Our trial against Altirra's rule
 
-`tools/timing.py` traces the assembled trial in `dist/pokeyreset.xex` (v1.0 preview) for each
+`tools/timing.py` traces the assembled trial in `dist/pokeyreset.xex` (v1.0 preview, history;
+pokey-reset-test's release notes record the sweep and its timing as unchanged through v1.2) for each
 sweep clock and gives the cycle of the SKCTL = 7 write and of the read. Applying the rule above
 (counter = read - write - 1; RANDOM as Altirra builds it):
 
@@ -217,7 +223,9 @@ MAME 0.285, `src/devices/sound/pokey.cpp`:
 | Writes | `write` (line 1002) is deferred to a scheduler sync. | Applied on the write cycle. |
 
 So MAME's value at a read depends on where the scheduler's time slices fall, which varies from run
-to run: the program sees few distinct values and calls it "emulator lag" (code `D224U-D455C-FW9D`).
+to run: the program sees few distinct values and calls it "emulator lag" (code `D224U-D455C-FW9D`
+from the v1.0 preview, NTSC XL/XE; v1.2 shows MAME-LIKE BEHAVIOUR, code `V224U-D4578-Y9V8`, on
+MAME's NTSC 800XL).
 Altirra computes POKEY's state at the cycle of each access from one cycle counter, so the same code
 gives the same values every time: a steady offset, 0 of 241 clocks varying.
 
@@ -265,8 +273,8 @@ from our own cycle counting:
      direct check of the cycle counting on real hardware.
 2. **The verified 9-bit pattern.**
    - Run a short extra pass with AUDCTL = `$80` that reads RANDOM once per scan line just after
-     WSYNC, and look for the run `00 DF EE 16 B9` that Altirra's comment says was verified on a
-     real Atari.
+     WSYNC, and look for the run `00 DF EE 16 B9` (the pattern this note's draft read in Altirra's
+     source; see section 2 for what v1.2 cites).
    - Finding it confirms that the machine's polynomial, bit order and inversion are as Altirra
      says, independently of the reset phase.
 3. **A 9-bit sweep.** Altirra zeroes the 9-bit and 17-bit counters together and reads them the
@@ -276,8 +284,14 @@ from our own cycle counting:
    - On a real chip, the same offset in 9-bit and 17-bit sweeps would tie the result to the shared
      release and read timing. A different offset would point at where the 17-bit taps sit.
 
-Each needs about one more page of code and new result-code fields. All would be checked in MAME
-and Altirra before a release.
+Each needs about one more page of code and new result-code fields.
+
+**What v1.2 did with this (15 December 2026).** Check 1 is the verdict screen's timing line:
+`TIMING CHECK: OK (19 REFRESH GROUPS)` shows the program ran with correct timing on that machine,
+and a `TIMING SPLIT` points at the program's timing, never changing the verdict. Check 2 is the
+9-bit line, information only, citing the Altirra Hardware Reference Manual (section 5.5), which
+does not say the pattern was checked on hardware. Check 3 was not done. v1.2 was checked in MAME
+0.285 only; it has not been run in Altirra or on a real Atari.
 
 ## 7. Plausibility
 
