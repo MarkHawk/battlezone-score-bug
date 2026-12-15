@@ -249,7 +249,11 @@ counters just before ROBCHK reads RANDOM 42, 96 and 219 or 221 CPU cycles later 
 220-222). Which of 219 and 221 is set by ROBCHK's own path between the reads (the sign branch on
 INTCT bit 6 at `$6A4C` and the angle-dependent SIN call at `$6A57`): 221 whenever INTCT bit 6 is
 set (218 for angle nibble 0), 219 whenever it is clear. Run 4 logged 921,000 starts with no
-exception. The dangerous pair needs bit 6 set, so its halving read is always at 221.
+exception. The 714 `bzone`/`bzonea` starts logged with their angle and INTCT (read values
+FAULT-INJECTED) agree: 588 at 221, 118 at 219, 8 at 218. The dangerous pair needs bit 6 set, so its
+halving read is always at 221. The README's "Which read matters" sums this up, and
+pokey-reset-test v1.2 judges danger the same way
+([DANGER-RULE.md](https://github.com/MarkHawk/pokey-reset-test/blob/v1.2/docs/DANGER-RULE.md)).
 
 From MAME 0.285's
 [`pokey.cpp`](https://github.com/mamedev/mame/blob/mame0285/src/devices/sound/pokey.cpp) (fact):

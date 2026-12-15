@@ -190,6 +190,35 @@ If real chips behaved like Altirra's model, a busy cabinet would glitch about ev
 does not fit "extremely rare, never recreated in testing". Real hardware decides. Details, with
 the places in Altirra's source: [docs/altirra-check.md](docs/altirra-check.md).
 
+### Which read matters
+
+After the reset ROBCHK reads RANDOM three times. The angle read (`$6A47`) is always at clock 96,
+but the halving read (`$6A7D`) moves with ROBCHK's own path between the two: a branch on INTCT
+bit 6 skips one instruction when the bit is set (one cycle saved), and with the bit set the sine
+routine takes three more cycles unless the angle nibble is 0. Counting the cycles:
+
+| Start | Halving read at |
+|---|---|
+| INTCT bit 6 clear | clock 219 |
+| INTCT bit 6 set, angle nibble 1 to 15 | clock 221 |
+| INTCT bit 6 set, angle nibble 0 | clock 218 |
+
+TEMP1 = `$88` needs bit 6 set (and angle nibble 3), so **every start that can corrupt the score
+makes the read at 221**. The read at 219 happens only with bit 6 clear, where `$88` cannot occur.
+The evidence:
+
+- **The cycle count** above, from the code between the two reads.
+- **MAME's 714 recorded starts** of `bzone` and `bzonea` (read values fault-injected, CPU timing
+  MAME's): 588 read at 221, 118 at 219 and 8 at 218, each where the count predicts, with no
+  exceptions.
+- **The same timing in `bzone`, `bzonea` and `bzonec`.** `bzonea` has the same bytes here as
+  `bzone`; `bzonec` has the same instructions at other addresses. (In MAME all of `bzonec`'s reads
+  fall one clock later, at 43, 97 and 222; its guard puts the score byte back anyway.)
+
+So pokey-reset-test v1.2 judges danger from the reads at clocks 96 and 221 only; earlier versions
+also counted 219, and on every saved sweep the verdict is the same either way. Detail:
+[docs/DANGER-RULE.md](https://github.com/MarkHawk/pokey-reset-test/blob/v1.2/docs/DANGER-RULE.md).
+
 ### 6. The model
 
 `tools/pokeymodel.py` reimplements MAME's POKEY random-number generator exactly (it reproduces
