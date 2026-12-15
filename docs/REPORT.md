@@ -337,7 +337,9 @@ Interpretation, against "real but extremely rare, never seen in testing":
   temperature-dependent. Fits "rare".
 
 A logic-analyser capture of the three reads on a real board would decide between these;
-`tools/pokeymodel.py --identify R1 R2 R3` classifies captured values.
+`tools/pokeymodel.py --identify R1 R2 R3` classifies captured values. On an Atari 8-bit computer,
+[pokey-reset-test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2) measures
+the same reads; it has not yet been run on a real machine.
 
 ## 9. Lifelike-POKEY runs (MODEL-INJECTED, run 4)
 

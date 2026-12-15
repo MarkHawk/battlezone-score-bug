@@ -23,8 +23,8 @@ with a modelled POKEY chip, the start race is now the leading one.
 The start race is shown in emulation with a modelled chip, not on real hardware. Whether it can
 happen at all depends on what a real POKEY returns straight after its reset, which has not been
 measured in any source checked. **Nothing here has been tested on real hardware.** A test program
-for Atari 8-bit computers, which use the same POKEY, is in the
-[pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) repository.
+for Atari 8-bit computers, which use the same POKEY, is released as
+[pokey-reset-test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2).
 
 The figures from run 4, a 24-hour run with the modelled POKEY that finished on 10 December 2026,
 are final.
@@ -386,10 +386,49 @@ routes:
   and 221 clocks later, over many starts, power-ons and temperatures.
 - **An Atari 8-bit computer.** The 400, 800, XL and XE use the same POKEY, clocked 1:1 with the
   CPU as on the Battlezone board. A small test program,
-  [pokey-reset-test](https://github.com/MarkHawk/pokey-reset-test) (a preview, so far tested in
-  MAME only), writes SKCTL 0 then 7 and reads RANDOM at the same clock offsets. The
-  display DMA must be off and ANTIC's memory-refresh cycles allowed for, so the read timing is
-  exact. It needs no arcade board, and many chips can be tried.
+  [pokey-reset-test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2), writes
+  SKCTL 0 then 7 and reads RANDOM at the same clock offsets. The display DMA must be off and
+  ANTIC's memory-refresh cycles allowed for, so the read timing is exact. It needs no arcade
+  board, and many chips can be tried. So far it has been run in MAME and, as v1.1, in Altirra:
+  **not yet on a real Atari.**
+
+**What each pokey-reset-test verdict would mean.** The program judges danger from the reads at
+clocks 96 and 221 (see "Which read matters"). Each verdict speaks for one chip, in an Atari; how
+far it carries to Battlezone boards is interpretation, resting on the two machines driving POKEY
+the same way.
+
+- **INNOCENT.** The chip resets its generator at a fixed offset that does not give TEMP1 = `$88`.
+  A Battlezone board with that chip could not glitch by the start race. If real chips generally
+  come out INNOCENT, the start race loses its footing and the read glitch, still unproven, becomes
+  the leading candidate.
+- **MATCH.** The chip's values at clocks 96 and 221 give the dangerous pair, on every trial or
+  only some (a fixed offset of -14, -2 or +7 does it on every trial). A board
+  with that chip could corrupt the score at game start, so the start race is physically possible.
+  It would not show the race caused the photographed scores, and the read glitch stays open. If
+  every chip matched at a fixed offset, the odds would be about every 3 weeks per machine (section
+  6), too common for "extremely rare", so how many chips match matters as much as whether one does.
+- **OTHER BEHAVIOUR.** No fixed-offset fit, not MAME-like and no dangerous pair: for example a
+  generator that does not reset, or a different start state. Those are the model's cases (a) and
+  (c), two of the behaviours that fit "real but extremely rare" (section 6). The raw data and the
+  deep scan are what turn this into odds.
+- **MAME-LIKE BEHAVIOUR.** RANDOM held between updates, as MAME's POKEY does. A real chip is not
+  expected to do this, so it points at an emulator or a fault in the run, and it says nothing
+  about how the chip resets.
+
+Two lines on the verdict screen are checks, not verdicts:
+
+- **The timing self-check.** `TIMING CHECK: OK` shows the program ran with correct timing on that
+  machine: all 19 groups of sweep clocks, split by how many memory-refresh cycles fall between the
+  reset and the read, fit the same offset. A `TIMING SPLIT` points at the program's timing, not the
+  chip, and never changes the verdict; `NOT POSSIBLE` means the result has no fixed offset to check.
+- **The 9-bit line** is information only. It looks for the run `00 DF EE 16 B9` with the generator
+  in 9-bit mode. That pattern's only source is the Altirra Hardware Reference Manual (section 5.5,
+  "9/17-bit noise generator"), which does not say it was checked on hardware, so `NOT SEEN` is not
+  a fault.
+
+**If you own an Atari 400, 800, XL or XE**, please run it and report the result, whatever it is,
+through the [pokey-reset-test issue form](https://github.com/MarkHawk/pokey-reset-test/issues/new?template=result.yml)
+or the forum thread for the test.
 
 `tools/pokeymodel.py --identify R1 R2 R3` classifies a capture. What it predicts for each
 behaviour, for reads at clocks 42, 96 and 221 (the third read is at 221 on every start with the
