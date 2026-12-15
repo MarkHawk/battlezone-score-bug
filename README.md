@@ -2,7 +2,7 @@
 
 Atari's *Battlezone* (1980) has a famous glitch: now and then a machine shows a score in the
 millions that nobody could have earned. This repository is an investigation of where that score
-comes from, done by reading the original code and running the game many hundreds of emulated
+comes from, done by reading the original code and running the game over a thousand emulated
 hours in the MAME emulator.
 
 **Short version:** there are two candidate explanations, and neither is proven. In emulation,
