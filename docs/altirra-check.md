@@ -35,8 +35,10 @@ are history: the runs this note checks were made with them.
   - If every real POKEY behaved like this, the odds would be about 1 in 950 game starts: every
     3 weeks per machine at 300 games a week, and an 88% chance of being seen in 2,000 test starts.
   - That is too common for "an extremely rare bug that we were never able to recreate in our
-    testing". So either real chips differ from Altirra on this point, or something on real
-    boards makes the window rarer.
+    testing". Avery Lee has since explained that the reset is complete and the same on every
+    chip ([after-phaeron.md](after-phaeron.md)), so real chips do not differ among themselves here.
+    Either real POKEYs sit at a different offset from Altirra's +7, or something machine-specific
+    or on real boards makes the glitch rarer.
   - Altirra is an emulator. Its +7 is its author's model of the chip, not a measurement we have
     seen.
 
@@ -315,9 +317,9 @@ same as -14 and -2:
 - **What would bring it in line:** for a 10% chance in 2,000 test starts, the odds would need to
   be about 20 times smaller (5 x 10^-5 per start).
 - **What that leaves:** either
-  - real chips do not all sit at +7. Altirra's value may be right for the chips its author
-    measured, while the offset varies between chips, revisions or boards, or sits near a boundary
-    (cases (c) and (d) in REPORT section 8); or
+  - real POKEYs sit at a different offset. Per Avery Lee the reset is the same on every chip, so
+    the offset is one value for the design; chip-to-chip variation (case (c) in REPORT section 8)
+    is ruled out, and a boundary case (d) is weakened ([after-phaeron.md](after-phaeron.md)); or
   - real boards make the window much rarer than in MAME, for example through how players press
     Start, or credit and attract timing.
 - **What it does not show:** that the start race cannot happen on real hardware. A board whose

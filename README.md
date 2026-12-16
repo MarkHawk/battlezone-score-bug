@@ -169,15 +169,20 @@ Looking at it closely:
 
 ### 5. The POKEY dependency
 
-The start-up code resets POKEY just before reading its random numbers, so on a given chip the
-values are not random at all. MAME's POKEY gives `$FF`, `$FF`, `$EC` here in about 94% of starts,
+The start-up code resets POKEY just before reading its random numbers, so the values are not
+random at all. MAME's POKEY gives `$FF`, `$FF`, `$EC` here in about 94% of starts,
 and a few other values caused by how MAME schedules the chip. This was checked against MAME's
 source and against 50,661 logged reads: every one is explained. With those values the index is
 never `$88`. In 36,980 Start presses timed into the window (run 3a, stock MAME), the top byte was
 never hit.
 
-A real chip has no scheduling lag, and the exact clock on which it releases its reset and latches
-a read is not documented to within a few cycles. So the values on a real board are unknown.
+A real chip has no scheduling lag. Avery Lee, the author of Altirra, explained (December 2026) that
+POKEY's init mode clears its random-number generators one bit per cycle, so 17 cycles reset them
+fully. Battlezone holds SKCTL at 0 for 56 cycles (72 in the cocktail set), so after the reset the
+sequence is the same on every start, every power-up and every chip, short of a broken one. What
+is not known is the offset: the exact clock on which a real POKEY leaves init and latches a read,
+relative to the CPU. Whatever it is, it is the same on every Battlezone, so the values on a real
+board are unknown but fixed. Details: [docs/after-phaeron.md](docs/after-phaeron.md).
 
 **Two emulators disagree.** MAME's POKEY gives a harmless result here (above). Altirra, the
 Atari 8-bit emulator, models the chip so that each read returns the generator 7 clocks further on
@@ -190,8 +195,9 @@ Altirra's POKEY lands on +7, one of the three, which is why
 4.40: it is what Altirra's model of the chip predicts, not a quirk of the test. v1.2 has not
 been run in Altirra. Neither emulator's behaviour at this point has been checked against a real
 chip.
-If real chips behaved like Altirra's model, a busy cabinet would glitch about every 3 weeks, which
-does not fit "extremely rare, never recreated in testing". Real hardware decides. Details, with
+If real POKEYs behave like Altirra's model, every busy Battlezone would glitch about every 3 weeks,
+which does not fit "extremely rare, never recreated in testing". Real hardware decides, and one
+good real result settles it for every machine. Details, with
 the places in Altirra's source: [docs/altirra-check.md](docs/altirra-check.md).
 
 ### Which read matters
@@ -240,18 +246,25 @@ above changes none of its figures (checked with pokey-reset-test v1.2's `tools/p
 | Real-chip behaviour (model) | Odds per game start | One machine at 300 games a week |
 |---|---|---|
 | Timing exactly at the read clock, or any fixed offset from -20 to +20 clocks except the four below | 0 | never |
-| Offset of -2 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
-| Offset of +7 clocks on every chip (how Altirra models POKEY) | 1.1 in 1,000 | every 3 weeks |
-| Offset of -14 or +17 clocks on every chip | 1.1 in 1,000 | every 3 weeks |
-| Reset ineffective, generator free-running | 3.3 in 100,000 | about every 2 years |
-| A different start state per chip (average over all chips) | 3.3 in 100,000 | about every 2 years |
-| ...for the 1 chip in 32 that has a dangerous start state | 1.1 in 1,000 | every 3 weeks |
-| Timing on the edge between -3 and -2, late 1% of the time | 1.1 in 100,000 | every 6 years |
-| Same, late 10% of the time | 1.1 in 10,000 | every 32 weeks |
+| Offset of -2 clocks (every machine) | 1.1 in 1,000 | every 3 weeks |
+| Offset of +7 clocks (every machine; how Altirra models POKEY) | 1.1 in 1,000 | every 3 weeks |
+| Offset of -14 or +17 clocks (every machine) | 1.1 in 1,000 | every 3 weeks |
+| Timing on the edge between -3 and -2, late 1% of the time (weakened, see below) | 1.1 in 100,000 | every 6 years |
+| Same, late 10% of the time (weakened) | 1.1 in 10,000 | every 32 weeks |
+| *Ruled out:* reset ineffective, generator free-running | 3.3 in 100,000 | about every 2 years |
+| *Ruled out:* a different start state per chip (average over all chips) | 3.3 in 100,000 | about every 2 years |
+| *Ruled out:* ...for the 1 chip in 32 that has a dangerous start state | 1.1 in 1,000 | every 3 weeks |
 
-Interpretation: a free-running generator, a chip-dependent start state, or timing on a marginal
-edge all fit "real, extremely rare, never seen in testing". A chip-dependent start state would
-also make the glitch repeat on particular machines.
+Interpretation, after Avery Lee's explanation of the reset ([docs/after-phaeron.md](docs/after-phaeron.md)): the reset is complete
+and the same on every chip, so the free-running and per-chip rows are ruled out; they are kept
+here only as history. That leaves one fixed offset for every machine. Either every Battlezone
+glitched every few weeks of busy play (offset -14, -2, +7 or +17), or none ever did. Neither
+fits "extremely rare", and neither makes particular machines repeat it. That would need
+something machine-specific to move the reads, such as marginal clock timing next to a dangerous
+offset (Avery Lee has seen it move POKEY's IRQ timing by one cycle, never RANDOM) or a high-score
+kit that changes the start code (not checked). The marginal-edge rows are weakened for the same
+reason. This gives more weight to the read glitch, which is naturally rare and machine-specific,
+but still unproven.
 
 ### 7. The reproduction, with a modelled POKEY
 
@@ -289,13 +302,13 @@ into the game. Odds per real game start = glitches per window start x the window
 | Modelled behaviour | Window starts | Glitches | Per window start | Odds per real game start | One machine at 300 games a week | Model (section 6) |
 |---|---|---|---|---|---|---|
 | (b) offset -2 clocks | 140,411 | 13,705 | 9.8% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
-| (c) other start state, dangerous on every start | 140,707 | 12,287 | 8.7% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
-| (c) a second chip of that kind (run 4's "about half" chip c014, see below) | 32,303 | 3,357 | 10.4% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
-| (c) two chips whose start states are safe (c004, c025) | 76,691 | 0 | 0 | 0 | never | never |
+| (c) other start state, dangerous on every start (ruled out, history) | 140,707 | 12,287 | 8.7% | 1.2 in 1,000 | every 3 weeks | every 3 weeks |
+| (c) a second chip of that kind (run 4's "about half" chip c014, see below; ruled out, history) | 32,303 | 3,357 | 10.4% | 1.4 in 1,000 | every 2 weeks | every 3 weeks |
+| (c) two chips whose start states are safe (c004, c025; ruled out, history) | 76,691 | 0 | 0 | 0 | never | never |
 | (d) offset -3, 1% of reads 1 clock late | 67,018 | 47 | 0.07% | 9.6 in a million | every 7 years | every 6 years |
 | (d) offset -3, 3% late | 142,372 | 435 | 0.31% | 4.2 in 100,000 | every 18 months | every 2 years |
 | (d) offset -3, 10% late | 251,494 | 2,645 | 1.1% | 1.5 in 10,000 | every 23 weeks | every 32 weeks |
-| (a) free-running generator | 69,634 | 194 | 0.28% | 3.8 in 100,000 | every 20 months | about every 2 years |
+| (a) free-running generator (ruled out, history) | 69,634 | 194 | 0.28% | 3.8 in 100,000 | every 20 months | about every 2 years |
 
 How the measurements compare with the model: every case agrees to within a factor of 0.9 to 1.4,
 mostly through the store share. An earlier version of the model weighted the third read at clocks
@@ -307,7 +320,8 @@ table in "The short answer" above.
 Caveats on these figures: each behaviour's starts come from a few chunks (two to eight), so from
 a small number of attract timelines, and starts from one timeline are not independent; one chunk
 each of the half-dangerous (c) case and of (a) added no window starts. The half-dangerous (c)
-case draws one chip's start state per chunk, so its figures come from four chips. Game counts
+case draws one chip's start state per chunk, so its figures come from four chips. Cases (a) and
+(c) are now ruled out (section 6); their rows are kept as history, as run 4 measured them. Game counts
 were corrected on 10 December: the first published counts came from a counter sampled once a
 game frame, which merged a game into the one before when it began within a frame of it (Start
 pressed with a credit during play). They now come from the game's own start (the write to its
@@ -398,28 +412,28 @@ routes:
   [pokey-reset-test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2), writes
   SKCTL 0 then 7 and reads RANDOM at the same clock offsets. The display DMA must be off and
   ANTIC's memory-refresh cycles allowed for, so the read timing is exact. It needs no arcade
-  board, and many chips can be tried. So far it has been run in MAME and, as v1.1, in Altirra:
+  board, and with a complete reset one good result settles the offset for every machine. So far it has been run in MAME and, as v1.1, in Altirra:
   **not yet on a real Atari.**
 
 **What each pokey-reset-test verdict would mean.** The program judges danger from the reads at
-clocks 96 and 221 (see "Which read matters"). Each verdict speaks for one chip, in an Atari; how
-far it carries to Battlezone boards is interpretation, resting on the two machines driving POKEY
-the same way.
+clocks 96 and 221 (see "Which read matters"). With a complete reset, a working chip's verdict speaks for the POKEY design, not just
+for that chip. How exactly it carries to Battlezone boards (to within about one clock) is
+interpretation, resting on the two machines driving POKEY the same way ([docs/after-phaeron.md](docs/after-phaeron.md), section 0).
 
 - **INNOCENT.** The chip resets its generator at a fixed offset that does not give TEMP1 = `$88`.
-  A Battlezone board with that chip could not glitch by the start race. If real chips generally
-  come out INNOCENT, the start race loses its footing and the read glitch, still unproven, becomes
+  A Battlezone board with that chip could not glitch by the start race. If a real chip comes
+  out INNOCENT, the start race loses its footing and the read glitch, still unproven, becomes
   the leading candidate.
 - **MATCH.** The chip's values at clocks 96 and 221 give the dangerous pair, on every trial or
   only some (a fixed offset of -14, -2 or +7 does it on every trial). A board
   with that chip could corrupt the score at game start, so the start race is physically possible.
-  It would not show the race caused the photographed scores, and the read glitch stays open. If
-  every chip matched at a fixed offset, the odds would be about every 3 weeks per machine (section
-  6), too common for "extremely rare", so how many chips match matters as much as whether one does.
+  It would not show the race caused the photographed scores, and the read glitch stays open. With a
+  complete reset every machine would then match, at about every 3 weeks per machine (section 6):
+  too common for "extremely rare", so the rarity would need another explanation.
 - **OTHER BEHAVIOUR.** No fixed-offset fit, not MAME-like and no dangerous pair: for example a
-  generator that does not reset, or a different start state. Those are the model's cases (a) and
-  (c), two of the behaviours that fit "real but extremely rare" (section 6). The raw data and the
-  deep scan are what turn this into odds.
+  generator that does not reset, a different start state, or readings that wobble between trials.
+  After Avery Lee's explanation none of these is expected from a working chip, so this points to
+  a faulty chip or marginal timing on that machine. The raw data and the deep scan show which.
 - **MAME-LIKE BEHAVIOUR.** RANDOM held between updates, as MAME's POKEY does. A real chip is not
   expected to do this, so it points at an emulator or a fault in the run, and it says nothing
   about how the chip resets.
@@ -446,12 +460,12 @@ interrupt-counter bit set, the only starts that can glitch; 219 on the others):
 | Behaviour | Reads predicted | `--identify` reports | What it would mean |
 |---|---|---|---|
 | Exact: value at the read clock | `$FF $EC $E8` | offset +0, exact | The race cannot reach the score; the read glitch becomes the leading candidate |
-| Fixed offset of -2 clocks | `$FF $B3 $A3` | offset -2 | Dangerous on every start: every 2 to 3 weeks per machine, so too common unless it varies between boards |
+| Fixed offset of -2 clocks | `$FF $B3 $A3` | offset -2 | Dangerous on every start: every 2 to 3 weeks on every machine, too common for the accounts |
 | Fixed offset of +7 clocks (Altirra's model) | `$F9 $63 $C7` | offset +7 | Dangerous on every start, as at -14 and -2 |
 | Another fixed offset, for example -3, -1, +1 | `$FE $67 $47`, `$FF $D9 $D1`, `$7F $F6 $F4` | offset d | The race cannot reach the score (from -20 to +20, only -14 and +17 are also dangerous) |
-| A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Usually harmless; about 1 chip in 32 is dangerous and would repeat on that machine |
-| Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | About 1 start in 32 has the needed pair: rare and spread evenly |
-| Edge between -3 and -2 | mostly `$FE $67 $47`; now and then one read a clock later (`$FF` first, `$B3` second or `$A3` third) | offset -3, with some captures fitting no single position | Dangerous only when the second read is late (`$FE $B3 $47`); rate set by the board, perhaps by temperature |
+| A different start state (one chip) | the same three values on every start, but not one of the above | another start index | Not expected from a working chip after a complete reset: points to a fault (the earlier "1 chip in 32" is ruled out) |
+| Reset ineffective, free-running | different values on every start, each a run of the polynomial | another start index, changing | Not expected: the reset is complete, so this points to a fault |
+| Edge between -3 and -2 | mostly `$FE $67 $47`; now and then one read a clock later (`$FF` first, `$B3` second or `$A3` third) | offset -3, with some captures fitting no single position | Dangerous only when the second read is late (`$FE $B3 $47`); rate set by the board, perhaps by temperature (marginal timing; Avery Lee has not seen it move RANDOM) |
 | MAME's `$FF $FF $EC` | | emulator lag | Not expected from a real chip: recheck the capture timing |
 
 ## Credits and sources
@@ -469,8 +483,10 @@ interrupt-counter bit set, the only starts that can glitch; 219 on the others):
   possible.
 - **Avery Lee**, for [Altirra](https://www.virtualdub.org/altirra.html): the emulator, whose
   result is discussed in [docs/altirra-check.md](docs/altirra-check.md), and its source (version
-  4.40, GPL) and Hardware Reference Manual, read to check the POKEY and ANTIC timing. No Altirra
-  code is used in this repository.
+  4.40, GPL) and Hardware Reference Manual, read to check the POKEY and ANTIC timing, and for
+  explaining how POKEY's init mode clears its generators (December 2026), which settles that the
+  reset is complete and the same on every chip ([docs/after-phaeron.md](docs/after-phaeron.md)). No Altirra code is used in this
+  repository.
 - The contributors to the Arcade Museum
   [score-bug photo album](https://forums.arcade-museum.com/media/albums/bz-score-bug-glitch-pics.841/).
 

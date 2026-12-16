@@ -10,7 +10,8 @@ Labels used throughout:
   [tools/REPRODUCE.md](../tools/REPRODUCE.md) says how to make one from your own ROMs).
 - **in MAME**: measured in stock MAME 0.285 with inputs only (coins, one Start press), no pokes.
 - **modelled**: what would follow if a real POKEY behaved like one of the dangerous behaviours of
-  REPORT section 8 (behaviours (b) and (c) of run 4, section 9). Run 4 replaced every RANDOM read
+  REPORT section 8 (behaviour (b) of run 4, section 9; run 4's (c) case acts the same at game
+  start but is now ruled out as a cause, section 8). Run 4 replaced every RANDOM read
   with that model (MODEL-INJECTED). Nothing here was measured on a real POKEY.
 - **FORCED IN MAME**: the score byte was poked (RAM-POKED). Only section 1.8 has this label.
 
@@ -32,10 +33,12 @@ does, no timing of Start makes any difference.
 - There is no latch, no edge check and no debounce in the code. The first tick that sees the
   button down starts the game. That tick runs the start path: SKCTL = 0 at `$5654`, HITS
   cleared at `$565F`-`$5665`, SKCTL = 7, then `JSR ROBCHK` (`$567E`).
-- In MAME, `$1828` is mapped as a plain input port, so the read returns the switch state at that
-  moment (seen in a copy of MAME's `bzone.cpp` source; that copy's version was not checked
-  against 0.285). Whether a real board's POKEY pot circuitry delays the switch was not
-  checked.
+- `$1828` is POKEY's ALLPOT register (POKEY sits at `$1820`-`$182F`). In MAME, bzone's POKEY reads
+  it through `allpot_r`, which returns the IN3 input port, so the read gives the switch state at
+  that moment (seen in a copy of MAME's `bzone.cpp` and `bzone_a.cpp`; that copy's version was not
+  checked against 0.285). An earlier version of this note said MAME maps `$1828` as a plain input
+  port; that line belongs to another driver's map. Whether a real board's POKEY pot circuitry
+  delays the switch was not checked.
 
 **Does pressing repeatedly help? No (code).** Only one press counts: the first tick that sees
 Start with a credit. After that ATRACT is negative and Start is ignored until the game ends.
@@ -130,8 +133,9 @@ at a random moment.
 
 ### 1.5 Odds per press (modelled)
 
-For a cabinet whose POKEY behaves like run 4's behaviours (b) or (c) (TEMP1 is `$88` on every window
-start with bit 6 set). Per press = window rate x share of the M.SET part, each part weighted by
+For a cabinet whose POKEY sits at a dangerous offset, like run 4's behaviour (b) (TEMP1 is `$88` on
+every window start with bit 6 set). Since the reset is the same on every chip, that would be every
+cabinet ([after-phaeron.md](after-phaeron.md)). Per press = window rate x share of the M.SET part, each part weighted by
 its glitch rate x P(bit 6 set):
 
 | When Start is pressed | Per press | About 1 in |

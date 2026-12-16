@@ -276,6 +276,15 @@ MAME.**
 
 ## 8. The POKEY what-if model (MODEL)
 
+**16 December 2026: cases (a) and (c) ruled out.** Avery Lee, the author of Altirra, explained
+that POKEY's init mode clears its generators one bit per cycle, so 17 cycles reset them fully.
+Battlezone holds SKCTL at 0 for 56 cycles (72 in `bzonec`). So the reset is complete and gives the
+same sequence on every start, power-up and chip, short of a broken chip. That rules out (a), a
+generator that does not reset, and (c), a start state that differs between chips. It weakens (d),
+since he has seen marginal timing move POKEY's IRQ by one cycle but never RANDOM. The (a) and (c)
+rows below and in section 9 are kept as history. What is left is one fixed offset for every
+machine: [after-phaeron.md](after-phaeron.md).
+
 A real chip has no scheduling lag: a read returns the polynomial at its own clock. Which clock
 the reset release counts from, and which clock a read latches, is not known to within a few
 clocks. The model treats that as a parameter and adds other plausible behaviours.
@@ -296,9 +305,9 @@ assumes 2,000 game starts in Atari's testing, which is an assumption.
 | (b) Fixed offset of -14 clocks: angle read `$C3`, halving read `$91` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
 | (b) Fixed offset of +17 clocks: angle read `$63`, halving read `$F7` | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
 | (b) Every other fixed offset from -20 to +20 | 0 | 0 | never | 0 |
-| (a) Reset ineffective, polynomial free-running | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
-| (c) Another fixed start state: fleet average (4,096 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
-| (c) A machine whose chip has a dangerous start state | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
+| *Ruled out:* (a) Reset ineffective, polynomial free-running | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
+| *Ruled out:* (c) Another fixed start state: fleet average (4,096 of 131,071 states are dangerous) | 1/32 | 3.3 x 10^-5 | 100 weeks | 6% |
+| *Ruled out:* (c) A machine whose chip has a dangerous start state | 1 | 1.1 x 10^-3 | 3 weeks | 88% |
 | (d) Offset -3, each read 1 clock late with p = 0.01 | 0.01 | 1.1 x 10^-5 | 6 years | 2.1% |
 | (d) Same, p = 0.03 | 0.03 | 3.2 x 10^-5 | 2 years | 6.1% |
 | (d) Same, p = 0.1 | 0.1 | 1.1 x 10^-4 | 32 weeks | 19% |
@@ -326,15 +335,15 @@ Interpretation, against "real but extremely rare, never seen in testing":
 
 - Exact alignment, or any fixed offset from -20 to +20 other than -14, -2, +7 and +17: no
   glitch at all; the race is not the explanation.
-- (b) at -14, -2, +7 or +17 on every chip: every 3 weeks per machine, probably seen in testing.
-  Too common, unless the offset differs between boards. Altirra 4.40 behaves as +7
+- (b) at -14, -2, +7 or +17: every 3 weeks on every machine, probably seen in testing. Too
+  common. Since the reset is the same on every chip, it would apply to every machine alike, unless
+  something machine-specific moves the reads ([after-phaeron.md](after-phaeron.md), section 3). Altirra 4.40 behaves as +7
   ([altirra-check.md](altirra-check.md)); MAME behaves as offset 0 with scheduling lag
   (section 7). Neither has been checked against a real chip here.
-- (a): about every 2 years per machine, evenly spread. Fits "rare", not "some machines repeatedly".
-- (c): the same average, concentrated in about 1 chip in 32, each of which would glitch every
-  3 weeks. Fits "some machines repeatedly", less well "never seen in testing".
-- (d) with small p: tunable from decades to months, and plausibly board- and
-  temperature-dependent. Fits "rare".
+- (a), ruled out (history): about every 2 years per machine, evenly spread.
+- (c), ruled out (history): the same average, concentrated in about 1 chip in 32.
+- (d) with small p, weakened: tunable from decades to months, and plausibly board- and
+  temperature-dependent. It needs marginal timing to move RANDOM, which Avery Lee has not seen.
 
 A logic-analyser capture of the three reads on a real board would decide between these;
 `tools/pokeymodel.py --identify R1 R2 R3` classifies captured values. On an Atari 8-bit computer,
@@ -377,13 +386,13 @@ all these chunks 1.39%. Odds per real game start = glitches per window start x 1
 | Behaviour | Chunks | Emu h | Window starts | TEMP1 `$88` | Glitches (BCD/hex as written) | Per window start | Odds per real start | Interval (300/week) | Section 8 model |
 |---|---|---|---|---|---|---|---|---|---|
 | (b) offset -2 | 4 | 12.0 | 140,411 | 69,962 | 13,705 (3,996/9,709) | 9.8 x 10^-2 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
-| (c) dangerous every start | 4 | 11.5 | 140,707 | 70,241 | 12,287 (3,913/8,374) | 8.7 x 10^-2 | 1.2 x 10^-3 | 3 weeks | 1.1 x 10^-3 |
-| (c) "dangerous on about half" (see below): chunk c014, state dangerous at 221 | 1 | 3.0 | 32,303 | 16,080 | 3,357 (969/2,388) | 1.0 x 10^-1 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
-| (c) the same, chunks c004 and c025, states dangerous at 219 only | 2 | 6.0 | 76,691 | 0 | 0 | 0 | 0 | never | 0 |
+| (c) dangerous every start (ruled out, history) | 4 | 11.5 | 140,707 | 70,241 | 12,287 (3,913/8,374) | 8.7 x 10^-2 | 1.2 x 10^-3 | 3 weeks | 1.1 x 10^-3 |
+| (c) "dangerous on about half" (see below): chunk c014, state dangerous at 221 (ruled out, history) | 1 | 3.0 | 32,303 | 16,080 | 3,357 (969/2,388) | 1.0 x 10^-1 | 1.4 x 10^-3 | 2 weeks | 1.1 x 10^-3 |
+| (c) the same, chunks c004 and c025, states dangerous at 219 only (ruled out, history) | 2 | 6.0 | 76,691 | 0 | 0 | 0 | 0 | never | 0 |
 | (d) offset -3, p = 0.01 | 2 | 6.0 | 67,018 | 321 | 47 (15/32) | 7.0 x 10^-4 | 9.6 x 10^-6 | 7 years | 1.1 x 10^-5 |
 | (d) offset -3, p = 0.03 | 4 | 12.0 | 142,372 | 2,149 | 435 (131/304) | 3.1 x 10^-3 | 4.2 x 10^-5 | 79 weeks | 3.2 x 10^-5 |
 | (d) offset -3, p = 0.1 | 8 | 21.7 | 251,494 | 12,785 | 2,645 (806/1,839) | 1.1 x 10^-2 | 1.5 x 10^-4 | 23 weeks | 1.1 x 10^-4 |
-| (a) free-running | 5 | 15.0 | 69,634 | 1,089 | 194 (48/146) | 2.8 x 10^-3 | 3.8 x 10^-5 | 88 weeks | 3.3 x 10^-5 |
+| (a) free-running (ruled out, history) | 5 | 15.0 | 69,634 | 1,089 | 194 (48/146) | 2.8 x 10^-3 | 3.8 x 10^-5 | 88 weeks | 3.3 x 10^-5 |
 
 Comparison with section 8: every case agrees with the model to within a factor of 0.9 to 1.4.
 The share of TEMP1 `$88` starts that leave HITS+1 non-zero is 15-21% here against the 15% (32 of
@@ -404,7 +413,7 @@ three (a) chunks and one (c) chunk drew the Free Play coinage DIP, under which t
 stays 0 and the start-race script waited for a credit that never came; one more (c) chunk was cut
 short by the end of the run before its warm-up ended. They count in the chunk and hour columns
 but add nothing else. Each (c) chunk uses one chip start state, so the (c) rows come from seven
-chips. Game counts were corrected
+chips. (a) and (c) are ruled out since 16 December (section 8); these rows are history. Game counts were corrected
 on 10 December (section 13); the table above is from the per-start trial logs and the census,
 which were not affected. The per-game figures in 9.3 are approximate.
 
@@ -459,7 +468,7 @@ RANDOM read replaced by the model (over 99% of reads changed).
 | (d) p = 0.1 | 3 | 6.3 | 201 | 4.94 | 102 | 76.0 | 1.1 | 15.8 | 117.4 | 41.0 |
 | (a) | 2 | 6.0 | 179 | 5.59 | 112 | 74.8 | 0.5 | 16.9 | 122.1 | 40.6 |
 
-(c) dangerous at one halving clock: three chips; one dangerous at 221 (every INTCT bit 6 start), two only at 219 (never; section 7).
+(c) dangerous at one halving clock: three chips; one dangerous at 221 (every INTCT bit 6 start), two only at 219 (never; section 7). (a) and (c) rows: ruled out since 16 December (section 8), kept as history.
 
 (Super-tank kills were 0 per hour in every row.) Games: the per-game log's rows split by the
 lives setting (a row can hold back-to-back games), so they differ slightly from the start check's
@@ -639,7 +648,8 @@ are unchanged.
 ## 14. Open questions
 
 - What does a real POKEY return 42, 96 and about 220 clocks after this reset? (Decides whether the
-  start race is possible at all.)
+  start race is possible at all. Since the reset is complete and the same on every chip, one good
+  real result answers it for every machine.)
 - Did the field glitches appear at the start of a game or at a kill?
 - Are there photographs of hex-digit scores with a normal low byte? (The start race predicts them;
   the read glitch cannot produce them.)
