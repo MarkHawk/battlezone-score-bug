@@ -272,6 +272,14 @@ photo of exactly 9,600,000 in the album: wrong top byte, low byte 00, a game tha
 The same moment with the score bytes printed under each frame:
 [media/start-race-d3-debug.gif](media/start-race-d3-debug.gif) (MODEL-INJECTED).
 
+When in the attract cycle a press can land in the race window, what the flashing PRESS START
+says about it, and the odds per press (modelled), are in
+[docs/start-timing.md](docs/start-timing.md). It includes a window moment in stock MAME
+([media/1-press-start-now.png](media/1-press-start-now.png), no pokes) and a game forced to
+7,007,000 by poking the top byte at game start
+([in play](media/2-forced-ingame-7007000.png), [high-score table](media/3-forced-table-ZIG.png),
+FORCED IN MAME).
+
 Run 4 measured the rate for each modelled behaviour (final figures; the run ended at 14:09 on 10
 December 2026). Each start-race chunk presses Start only on interrupt ticks that land in a
 window, rewinding a save state between presses; a glitch is a non-zero top byte three frames
@@ -473,9 +481,12 @@ assistant made by Anthropic.
 - [docs/REPORT.md](docs/REPORT.md): the technical report.
 - [docs/hex-rendering.md](docs/hex-rendering.md): how hex digits in the score render (RAM-POKED
   screenshots).
+- [docs/start-timing.md](docs/start-timing.md): when to press Start (in MAME and modelled), and
+  why a report of 300,000 at the start of a new life is not explained by the start race (code).
 - [tools/](tools/): the MAME Lua harness, the Python models and the run controllers;
   [tools/REPRODUCE.md](tools/REPRODUCE.md) says how to run them.
-- [media/](media/): the GIFs above, each labelled as modelled POKEY, RAM-poked or fault-injected.
+- [media/](media/): the GIFs above, each labelled as modelled POKEY, RAM-poked or fault-injected,
+  and the three stills for docs/start-timing.md (one stock, two FORCED IN MAME).
 
 No ROM images or ROM-derived files are included. To reproduce anything you need your own copies of
 the Battlezone ROM sets for MAME.
