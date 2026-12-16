@@ -276,9 +276,10 @@ When in the attract cycle a press can land in the race window, what the flashing
 says about it, and the odds per press (modelled), are in
 [docs/start-timing.md](docs/start-timing.md). It includes one full attract loop in stock MAME,
 captioned when to press and when not to ([media/start-now.gif](media/start-now.gif), no pokes),
-and a game forced to 7,007,000 by poking the top byte at game start
-([in play](media/2-forced-ingame-7007000.png), [high-score table](media/3-forced-table-ZIG.png),
-FORCED IN MAME).
+and two games forced by poking the top byte at game start, 7,007,000
+([in play](media/2-forced-ingame-7007000.png), [high-score table](media/3-forced-table-ZIG.png))
+and 9,602,000 ([in play](media/4-forced-ingame-9602000.png),
+[high-score table](media/5-forced-table-ZIG-9602000.png)), FORCED IN MAME.
 
 Run 4 measured the rate for each modelled behaviour (final figures; the run ended at 14:09 on 10
 December 2026). Each start-race chunk presses Start only on interrupt ticks that land in a

@@ -180,7 +180,7 @@ glitch.*
 
 ### 1.8 What a hit would look like (FORCED IN MAME)
 
-These two images do not show the race. They show where a stray top byte leads, with the byte put
+These images do not show the race. They show where a stray top byte leads, with the byte put
 there by hand.
 
 ![FORCED IN MAME: bzonea at 7,007,000 just after a saucer kill](../media/2-forced-ingame-7007000.png)
@@ -195,6 +195,22 @@ score to 7,007,000. Shot 0.1 s after that kill.*
 *FORCED IN MAME (RAM-POKED), the same game. The bot stopped on its last life, the game ended by
 itself and ZIG was entered. The table was never poked. Rev 1 draws one tank per 100,000, so the
 row runs off the right edge.*
+
+![FORCED IN MAME: bzonea at 9,602,000 just after a kill](../media/4-forced-ingame-9602000.png)
+
+*FORCED IN MAME (RAM-POKED), MAME 0.285, `bzonea` (rev 1), seed 8, 5 lives. HITS+1 was set to
+`$96` on the first frame of the game. That is the start value run 4 most often left for a 96
+result: a first kill (no carry) re-adds `$96` unchanged, and no other start value gives `$96`. It
+was 3,230 of run 4's 32,672 glitches, second to the 9,977 that became `$70`. One 2,000-point kill
+took the score to 9,602,000. Shot 0.1 s after that kill. None of the six seeds tried gave a second
+kill. From the code, a non-zero HITS+1 makes the enemy tank always attack (ROBOT, "IF HE'S GOOD":
+`LDA HITS+1` / `BNE R.ATCK`) and lets ROBCHK send missiles from the start (`LDA HITS+1` /
+`BNE 10$` skips the score threshold). Interpretation: that is why the bot got no second kill.*
+
+![FORCED IN MAME: the same game ended, initials ZIG at 9,602,000](../media/5-forced-table-ZIG-9602000.png)
+
+*FORCED IN MAME (RAM-POKED), the same game: it ended by itself, ZIG was entered and the table was
+never poked.*
 
 ### 1.9 Landmarks in the gunsight? (in MAME, stock bzonea, no pokes)
 
