@@ -196,6 +196,50 @@ score to 7,007,000. Shot 0.1 s after that kill.*
 itself and ZIG was entered. The table was never poked. Rev 1 draws one tank per 100,000, so the
 row runs off the right edge.*
 
+### 1.9 Landmarks in the gunsight? (in MAME, stock bzonea, no pokes)
+
+Question: can a player use something on screen, such as the pyramid passing through the gunsight,
+as a repeatable cue to press Start?
+
+**Method.** Every screen frame of the attract loop in the GIF in section 1.7. In each battlefield frame,
+green pixels were counted inside the gunsight below the horizon (x 281-358, y 244-281 of
+640x480), where neither the PRESS START text nor the mountains reach. A pass is a run of frames
+with 6 or more such pixels; one frame of each pass was then looked at to name the object. PRESS
+START lit means `$3A` bit 6 set two screen frames earlier, as in the GIF (section 1.7). Times are from the start
+of the loop (the logo appears at 0 s; the battlefield view runs from 13.85 s to 30.43 s).
+
+| Time into loop | In the sights | Object | PRESS START lit | Window ticks / NMI ticks |
+|---|---|---|---|---|
+| 13.88-14.39 s | 0.54 s | small pyramid and a low box, as the view appears | some (12 of 22 frames) | 0 / 132 |
+| 15.19-15.51 s | 0.34 s | only the edge of a mountain (not an object) | some (8 of 14) | 0 / 84 |
+| 18.02-19.61 s | 1.61 s | a large, close pyramid | some (34 of 66) | 3 / 396 (0.8%) |
+| 25.17-26.90 s | 1.76 s | pyramid | some (38 of 72) | 9 / 432 (2.1%) |
+| 27.97-29.04 s | 1.10 s | pyramid | some (24 of 45) | 5 / 270 (1.8%) |
+| 30.19-30.41 s | 0.24 s | low box at the right edge of the sight | none (0 of 10) | 0 / 60 |
+
+The whole battlefield view in this loop: 46 window ticks in 4,074 (1.1%). The average over the
+12 attract runs was 2.1%, so one loop varies a lot. The window counts in single passes are far
+too small to rank them.
+
+**PRESS START is never lit for a whole pass.** It flashes on and off every 256 ms. Every pass
+longer than half a second spans both lit and dark stretches. Being in the sights adds nothing to
+"press while PRESS START is lit".
+
+**The demo does not follow the same path every loop (in MAME, and from the code).** The same
+moment of the next loop's battlefield view (8-11 s into it) shows other mountains and another
+object in another place. The length of the battlefield view also changes from loop to loop
+(16.91 s, then 16.58 s). From the code: in attract, MOTION drives the view forward or back by
+FRAME bit 6, and turns it according to the robot tank's position (`BIT TPOSX+3`, the robot's
+X high byte). The robot steers using RANDOM (`$182A`). The player's position and heading carry
+on from loop to loop: nothing in the attract cycle resets them. So the scenery passing through
+the sights is different in every loop. A MAME run repeats exactly only because its inputs and
+timing are identical from power-on.
+
+**Recommendation: no landmark.** None of the objects is a repeatable cue. They pass through the
+sights at different times in each loop, and PRESS START is lit for only part of each pass. The
+cue that does carry over is the one in section 1.6: on the battlefield view, press while PRESS
+START is lit.
+
 ## 2. The new-life report
 
 Report: 300,000 awarded for hitting a missile at the very start of a second life, mid-game.
