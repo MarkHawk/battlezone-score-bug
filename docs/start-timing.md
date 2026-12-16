@@ -1,0 +1,234 @@
+# When to press Start: timing the start race, and the new-life report
+
+16 December 2026. bzone and bzonea (bzonec has a guard on HITS+1 and is immune by this route in
+MAME, [REPORT](REPORT.md) sections 5 and 6.4). Addresses are bzonea; bzone is the same in this
+code. Section numbers below refer to [REPORT.md](REPORT.md).
+
+Labels used throughout:
+
+- **code**: read from BZONE.MAC and a disassembly of bzonea (ROM-derived, so not included here;
+  [tools/REPRODUCE.md](../tools/REPRODUCE.md) says how to make one from your own ROMs).
+- **in MAME**: measured in stock MAME 0.285 with inputs only (coins, one Start press), no pokes.
+- **modelled**: what would follow if a real POKEY behaved like one of the dangerous behaviours of
+  REPORT section 8 (behaviours (b) and (c) of run 4, section 9). Run 4 replaced every RANDOM read
+  with that model (MODEL-INJECTED). Nothing here was measured on a real POKEY.
+- **FORCED IN MAME**: the score byte was poked (RAM-POKED). Only section 1.8 has this label.
+
+**The important caveat.** In stock MAME the start race never touches the score. ROBCHK's RANDOM
+reads after the SKCTL reset come out as `$FF $FF $EC`, so TEMP1 is `$8D` or `$44` and never
+`$88` (REPORT section 7). Everything below about "odds" applies only to a cabinet whose POKEY behaves
+in one of the dangerous ways after the game-start reset. On a cabinet whose POKEY behaves as MAME
+does, no timing of Start makes any difference.
+
+## 1. The best moment to press Start
+
+### 1.1 How Start is read (code)
+
+- The NMI runs every 6,048 CPU cycles (4 ms, 250 times a second; BZONE.MAC NMI: `INC $INTCT`
+  at `$5595`, and "end of frame (64 ms)" every 16 ticks).
+- On every tick in attract it reads Start directly: `LDA $1828` / `AND #$20` at `$563C`
+  (`ALLPOT AND START` in the source). It does this only when ATRACT is positive (`$5602`), not
+  during initials entry (GOVER bit 7, `$560B`), and only with a credit or on Free Play.
+- There is no latch, no edge check and no debounce in the code. The first tick that sees the
+  button down starts the game. That tick runs the start path: SKCTL = 0 at `$5654`, HITS
+  cleared at `$565F`-`$5665`, SKCTL = 7, then `JSR ROBCHK` (`$567E`).
+- In MAME, `$1828` is mapped as a plain input port, so the read returns the switch state at that
+  moment (seen in a copy of MAME's `bzone.cpp` source; that copy's version was not checked
+  against 0.285). Whether a real board's POKEY pot circuitry delays the switch was not
+  checked.
+
+**Does pressing repeatedly help? No (code).** Only one press counts: the first tick that sees
+Start with a credit. After that ATRACT is negative and Start is ignored until the game ends.
+Tapping, holding and hammering all give one draw per game started. The tick the game starts on is
+set by the moment the switch closes. That moment has 4 ms resolution, far finer than a person can
+aim, so a press is in effect a random tick within the moment you choose.
+
+### 1.2 Which ticks are window ticks (code, in MAME)
+
+A tick is a window tick when it interrupts the main line while TEMP1 holds an object index. There
+are two windows (REPORT section 6.2):
+
+- **M.SET** (`$6314`-`$634E`, with SIN and COS called from it). The callers M.FOR1, M.REV and
+  BAKOUT then store with X = TEMP1. In attract it is called by MOTION, which drives the player's
+  view forward or back every main-loop frame (BZONE.MAC MOTION: `JSR M.FOR` / `JSR M.REV` with
+  X = 0, skipped while LOGO is set), and by the robot tank.
+- **The math-box object check** (`$68D7` `STX TEMP1` ... `$6992` `LDX TEMP1`, called from
+  `$68D6`). BAKOUT follows it only when there is a collision. The robot tank calls it every frame.
+
+The two parts are not equally dangerous. Run 4 logged, for each Start press, which window part it
+interrupted. Pooled over all run 4 start-race (`llstart`) chunks (MODEL-INJECTED):
+
+| Window part | Window starts | TEMP1 = `$88` | HITS+1 non-zero at start | Glitch per `$88` start |
+|---|---|---|---|---|
+| M.SET (and SIN/COS called from it) | 114,810 | 21,517 | 20,592 | 0.957 |
+| Math-box object check | 806,000 | 151,120 | 12,080 | 0.080 |
+
+So 12% of window ticks (the M.SET part) produce 63% of the glitches. An object-check tick leads
+to a store on HITS+1 only when BAKOUT then runs.
+
+### 1.3 Window ticks by attract phase (in MAME)
+
+Sources:
+
+- **Phase shares and lengths**: a MAME Lua tap that logs the attract phase of every NMI tick
+  (not included in this repository), 12 runs of 900 s from 10 December (bzonea and bzone,
+  seeds 1-6, one game each). 2,402,290 NMI ticks in phases that accept Start, 34,595 of them
+  window ticks.
+- **The split by window part**: a second Lua tap that logs every window tick (not included in
+  this repository), 16 December, one 900 s run per set (bzonea, bzone). This tap uses no random
+  numbers, so different seeds give identical runs; one run per set is all there is.
+
+| Phase (what is on screen) | Length | Window rate (of its ticks) | Share of window ticks | M.SET part | Share weighted by danger |
+|---|---|---|---|---|---|
+| Battlefield view in the cycle, between logo and table (GAME OVER and flashing PRESS START once a game has been played) | 16.8 s | 2.13% | **56.6%** | 14.8% | **70.8%** |
+| BATTLEZONE logo over the field | 13.3 s (14.05 s full) | 1.50% | 33.2% | 4.3% | 17.5% |
+| GAME OVER screen right after a game | about 60 s (55.6-65.9) | 1.79% | 9.2% | 25.1% | 11.7% |
+| First battlefield view after power-on | 17.4 s | 0.67% | 1.0% | (too few) | (too few) |
+| High-score table | 8.3 s | **0%** | **0%** | n/a | 0% |
+| In play, initials entry | | Start ignored | n/a | | |
+
+The steady attract cycle is table, logo, field: about 38.4 s. The "weighted by danger" column
+uses the window-part counts from the second tap and the run 4 glitch rates above
+(0.957 and 0.080).
+
+Why the phases differ (code):
+
+- **Table**: the main loop jumps to DISTBL and does not run MOTION or ROBOT. No window ticks.
+- **Logo**: MOTION returns at once while LOGO is set, so the view does not move. Only the robot
+  tank's object check runs, which is almost all the low-danger part.
+- **Battlefield view**: the view drives (M.SET every frame) and the robot moves. This is the
+  only phase with plenty of M.SET ticks.
+
+Within the battlefield phases there is no visible sub-moment worth aiming for (in MAME).
+Forward and reverse driving (FRAME bit 6) carry similar shares (143 and 158 window ticks in the
+first bzonea run). The busiest second of any field had 15-16 window ticks out of about 246, against
+an average of about 5. Window ticks fall in about one screen frame in three, all through the phase.
+
+### 1.4 PRESS START shows the other condition (code, in MAME)
+
+To reach HITS+1, TEMP1 must be `$88`, and that needs bit 6 of INTCT (`$3A`) set when ROBCHK tests
+it (`BIT $3A` / `BVS` at `$6A4C`). Half of all ticks have it. Bit 6 flips every 64 ticks
+(256 ms).
+
+On the battlefield and GAME OVER screens the game draws "PRESS START" (or "INSERT COIN" with no
+credit) only when that same bit is set: `BIT $3A` / `BVC` at `$518A`, then `JSR MSGS`
+(BZONE.MAC B.END, `13$: BIT $INTCT`). So the flashing PRESS START is a view of the bit that
+decides between `$88` and harmless values. It is not drawn during the logo (B.END skips it while
+LOGO is set), and the table is a different screen.
+
+The screen lags the bit. Measured on 164 consecutive screen frames of the battlefield view
+(bzonea, in MAME), the message appears and disappears about 3 screen frames (about 70 ms) after
+the bit changes:
+
+| Screen frames | INTCT bit 6 set in that frame |
+|---|---|
+| PRESS START lit: 80 | 60 (75%) |
+| PRESS START dark: 84 | 19 (23%) |
+
+So a press while PRESS START is lit has the bit set about 75% of the time, against 50% for a press
+at a random moment.
+
+### 1.5 Odds per press (modelled)
+
+For a cabinet whose POKEY behaves like run 4's behaviours (b) or (c) (TEMP1 is `$88` on every window
+start with bit 6 set). Per press = window rate x share of the M.SET part, each part weighted by
+its glitch rate x P(bit 6 set):
+
+| When Start is pressed | Per press | About 1 in |
+|---|---|---|
+| Battlefield view, while PRESS START is lit | 0.35% | 290 |
+| GAME OVER screen just after a game, while PRESS START is lit | 0.33% | 300 |
+| Battlefield view, any moment | 0.23% | 430 |
+| Any moment of the steady attract cycle | 0.125% | 800 |
+| Logo | 0.07% | 1,400 |
+| High-score table | 0 | never |
+
+The 0.125% row agrees with run 4's measured 0.135% per real start for behaviour (b), which spread
+its presses over the whole attract timeline. Best timing gives about 2.8 times the odds of a press
+at a random moment. That is still about one start in 300, and only on a dangerous chip. On any
+other POKEY the odds are zero whenever you press.
+
+### 1.6 Plain advice
+
+> This only matters on a machine whose POKEY misbehaves at game start in a particular way. No real
+> one has been found in the sources checked, and in MAME it never happens. If yours does:
+>
+> - Don't press during the high-score table: it can never fire there.
+> - The logo is poor: about a fifth of the chance of the battlefield view.
+> - Best: wait for the battlefield view (GAME OVER on screen, the view driving about), and press
+>   Start **while PRESS START is lit**, ideally just as it lights up.
+> - Pressing again or holding the button changes nothing: only the first press that starts the
+>   game counts.
+> - Even then it is about 1 game start in 300, and you can't aim finer than that: the race is
+>   decided by which 4 ms tick your press lands on.
+
+### 1.7 A window moment (in MAME, stock bzonea, no pokes)
+
+![PRESS START NOW: a window moment in MAME, not a glitch](../media/1-press-start-now.png)
+
+*In MAME 0.285, stock `bzonea`, inputs only, no pokes. The battlefield view with GAME OVER and
+PRESS START lit, at MAME frame 10,766: a Start press landing here would start the game inside
+the start-race window. In stock MAME nothing happens to the score, because MAME's POKEY never
+gives TEMP1 = `$88` (see the caveat at the top). This is a window moment, not a glitch. Scaled 2x,
+nearest-neighbour, caption added.*
+
+### 1.8 What a hit would look like (FORCED IN MAME)
+
+These two images do not show the race. They show where a stray top byte leads, with the byte put
+there by hand.
+
+![FORCED IN MAME: bzonea at 7,007,000 just after a saucer kill](../media/2-forced-ingame-7007000.png)
+
+*FORCED IN MAME (RAM-POKED), MAME 0.285, `bzonea` (rev 1). HITS+1 (`$B9`) was set to `$6A` on
+the first frame of the game (a Lua tap driving a play bot, seed 9, 5 lives; not included in this
+repository). The bot's first kill re-added it in decimal to `$70`, and a saucer kill took the
+score to 7,007,000. Shot 0.1 s after that kill.*
+
+![FORCED IN MAME: the same game ended, initials ZIG on the high-score table](../media/3-forced-table-ZIG.png)
+
+*FORCED IN MAME (RAM-POKED), the same game. The bot stopped on its last life, the game ended by
+itself and ZIG was entered. The table was never poked. Rev 1 draws one tank per 100,000, so the
+row runs off the right edge.*
+
+## 2. The new-life report
+
+Report: 300,000 awarded for hitting a missile at the very start of a second life, mid-game.
+
+**What runs when a new life starts (code).** When the crack sequence ends and GOVER is 0, WNSHLD
+(BZONE.MAC, `13$`) runs in the main line from `$5222`. It sets ACTION, RGOAL and the player's
+position with direct stores (`STA $2D`, `$31`, `$2E`, `$32`; X = 0), checks for a collision with
+an object (`JSR $68D6`), then sets OBJCOL, EIRNGE and TANGLE. It then calls ROBCHK (`$69BE`) or
+TANKCK (`$69E8`) and jumps back into the main loop at `$5159`.
+
+`tools/writeset.py`, run on a bzonea disassembly from `$5222` to `$5159`, lists every RAM write
+reachable from it (403 instructions, following JSRs):
+
+- **No SKCTL write.** The only SKCTL writes in the program are in the NMI start path
+  (`$5654`, and `STA SKCTL` before `JSR ROBCHK`, BZONE.MAC 1181 and 1199).
+- **No write to HITS or HITS+1** (`$B8`, `$B9`). ROBCHK reads HITS+1 (`$69C2`, to choose the robot
+  type), but never writes it.
+- TEMP1 (`$08`) is written by ROBCHK and the object check, but none of these writes is followed by
+  an indexed store through it on this path.
+- RANDOM (`$182A`) is read several times. These reads are in the main line at no fixed distance
+  from any POKEY reset, so they are ordinary random numbers.
+
+**Can the race fire there? No (code).** The race needs an NMI to rewrite TEMP1 while the main
+line holds an index in it. During a game the NMI skips the start path: ATRACT is negative, so the
+test at `$5602` branches past it. The rest of the NMI touches only coin and sound variables
+(code). The new-life ROBCHK runs in the main line, finishes, and the motion code then loads
+TEMP1 itself before using it.
+
+**So the new-life report is not explained by the start-race theory.** Interpretation: a jump of
+exactly 300,000 means HITS+1 went up by 3 in one add. Of the mechanisms in REPORT, the closest is a
+bad read of HITS+1 during the score add (REPORT section 10). It was not tested for this case here.
+
+## 3. Files and runs
+
+- The two Lua taps (attract phases; every window tick with its part, INTCT bit 6 and FRAME bit 6,
+  per-frame tick counts and snapshots) and the script that captioned the images are not included
+  in this repository. The tap runs for this note were inputs only; the two FORCED IN MAME images
+  are the only poked runs.
+- [tools/writeset.py](../tools/writeset.py): the RAM-write listing in section 2.
+- Run 4 window-part counts: from the run 4 start-race (`llstart`) trial logs (column `ctx_pc`).
+  Run 4 is described in REPORT section 9.
+- MAME time used for this note: about 6 minutes of runs.
