@@ -274,9 +274,9 @@ The same moment with the score bytes printed under each frame:
 
 When in the attract cycle a press can land in the race window, what the flashing PRESS START
 says about it, and the odds per press (modelled), are in
-[docs/start-timing.md](docs/start-timing.md). It includes a window moment in stock MAME
-([media/1-press-start-now.png](media/1-press-start-now.png), no pokes) and a game forced to
-7,007,000 by poking the top byte at game start
+[docs/start-timing.md](docs/start-timing.md). It includes one full attract loop in stock MAME,
+captioned when to press and when not to ([media/start-now.gif](media/start-now.gif), no pokes),
+and a game forced to 7,007,000 by poking the top byte at game start
 ([in play](media/2-forced-ingame-7007000.png), [high-score table](media/3-forced-table-ZIG.png),
 FORCED IN MAME).
 

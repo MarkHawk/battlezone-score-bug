@@ -162,15 +162,21 @@ other POKEY the odds are zero whenever you press.
 > - Even then it is about 1 game start in 300, and you can't aim finer than that: the race is
 >   decided by which 4 ms tick your press lands on.
 
-### 1.7 A window moment (in MAME, stock bzonea, no pokes)
+### 1.7 When to press, over one attract loop (in MAME, stock bzonea, no pokes)
 
-![PRESS START NOW: a window moment in MAME, not a glitch](../media/1-press-start-now.png)
+![One attract loop, captioned when to press Start and when not to](../media/start-now.gif)
 
-*In MAME 0.285, stock `bzonea`, inputs only, no pokes. The battlefield view with GAME OVER and
-PRESS START lit, at MAME frame 10,766: a Start press landing here would start the game inside
-the start-race window. In stock MAME nothing happens to the score, because MAME's POKEY never
-gives TEMP1 = `$88` (see the caveat at the top). This is a window moment, not a glitch. Scaled 2x,
-nearest-neighbour, caption added.*
+*In MAME 0.285, stock `bzonea`, inputs only, no pokes. One full attract loop: logo, battlefield
+view, high-score table, back to the logo (39.4 s at 10 frames a second, native size). The caption
+is driven by the game's own state, not by eye: the phase (DSPLAY `$033C` and LOGO `$034B`) and
+bit 6 of `$3A`, the bit both the flashing PRESS START and ROBCHK test. The state is taken two
+screen frames before each picture, because the screen shows a change about two frames late. On
+the battlefield view, 160 of 166 frames' captions agree with whether PRESS START is visible; the
+other six are at the moments it switches. Captions: PRESS START NOW (battlefield view, PRESS
+START lit), WAIT FOR PRESS START (lit off), LOW CHANCE (logo), DON'T BOTHER: CAN'T TRIGGER HERE
+(table). In stock MAME nothing happens to the score whenever Start is pressed, because MAME's
+POKEY never gives TEMP1 = `$88` (see the caveat at the top). These are window moments, not a
+glitch.*
 
 ### 1.8 What a hit would look like (FORCED IN MAME)
 
