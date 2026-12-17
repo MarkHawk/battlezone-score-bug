@@ -12,6 +12,11 @@
 --           hash(read clock) < BZ_LL_E (marginal sampling edge; deterministic in time)
 --        a: free-running: index = clocks since power-on + BZ_LL_Q (the reset does nothing)
 --        mame: no change (for checks)
+--      BZ_LL_F = mask (hex, e.g. 04): FAULT-INJECTED read fault on top of b/c/d. The value of a
+--        RANDOM read within 300 clocks of an SKCTL release (only ROBCHK's game-start reads) is
+--        XORed with the mask, if the read clock after release is in BZ_LL_FW (default 80-110,
+--        the angle read at 96), with probability BZ_LL_FP (default 1; hashed from the clock).
+--        Score RAM is never written.
 --      The poly is MAME's 17-bit poly (pokey.cpp poly_init_9_17); RANDOM = bits 8-15.
 -- Rewinds: the reset history is a list of (time, held/released) events; when machine time
 -- goes back (a save state was loaded) the events after it are dropped, so the model always
@@ -24,6 +29,10 @@ return function(L)
   local E = tonumber(os.getenv("BZ_LL_E") or "0")
   local SEED = tonumber(os.getenv("BZ_SEED") or "1")
   local CLK = 1512000
+  local FM = tonumber(os.getenv("BZ_LL_F") or "0", 16)
+  local FW_LO, FW_HI = (os.getenv("BZ_LL_FW") or "80-110"):match("(%d+)-(%d+)")
+  FW_LO, FW_HI = tonumber(FW_LO), tonumber(FW_HI)
+  local FP = tonumber(os.getenv("BZ_LL_FP") or "1")
 
   -- MAME's poly17 RANDOM bytes
   local N = 0x1FFFF
@@ -106,6 +115,9 @@ return function(L)
       elseif MODEL == "c" then v = rnd(c + Q)
       elseif MODEL == "d" then v = rnd(c + D + ((h01(clocks(now)) < E) and 1 or 0))
       else v = d end
+      if FM ~= 0 and not ev.held and c >= FW_LO and c <= FW_HI and h01(clocks(now) + 77) < FP then
+        v = v ~ FM; L.count("ll_faults")
+      end
     end
     if v ~= d then s[2] = s[2] + 1 end
     return v
@@ -130,6 +142,10 @@ return function(L)
 
   LL.model = MODEL
   LL.desc = string.format("BZ_LL=%s D=%d Q=%d E=%g", MODEL, D, Q, E)
+  if FM ~= 0 then
+    LL.desc = LL.desc .. string.format(" F=%02X FW=%d-%d FP=%g", FM, FW_LO, FW_HI, FP)
+    L.log("run.txt", "FAULT-INJECTED: RANDOM reads only, " .. LL.desc)
+  end
   if MODEL ~= "mame" then
     L.log("run.txt", "MODEL-INJECTED: lifelike POKEY, every RANDOM read replaced: " .. LL.desc)
   end

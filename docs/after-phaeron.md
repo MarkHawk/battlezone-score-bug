@@ -209,6 +209,9 @@ was not checked.
      dangerous.
    - If it is anything else: the start race is ruled out on that design, and the read glitch is
      the remaining candidate.
+   - Added 16 December: at -3, +6, +8 or +12 (and -15, +16) one wrong bit in a RANDOM read is
+     enough, so the measurement should also check whether that bit ever misreads. At 0 no single
+     fault is enough. See [review-checks.md](review-checks.md), sections 2, 3 and 6.
 4. **High-score kits:** obtain the ROM image of any kit fitted to the photographed machines, and
    do the byte comparison in section 3. No hardware is needed.
 

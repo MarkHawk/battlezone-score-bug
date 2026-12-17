@@ -45,6 +45,10 @@ The indexed movement store can target the score when its index becomes `$88`: `$
 
 The modelled race produces a concentration of values around seven million and 9.6 million after decimal score arithmetic. These resemble some historical photographs, but the small photographic sample does not establish causation.
 
+## Where 7 and 9.6 million come from
+
+TEMP1 = `$88` needs the angle read to give 3. ROBCHK then stores sin(3) from the ROM table, `$096A`, in `$1D`/`$1E` (`$6A93`), the same bytes the tank movement adds to its position. If the NMI lands after the movement code has loaded its own value there (M.SET, `$6323`), ROBCHK's replaces it. The stray store then writes `$6A` into the score's top byte (M.FOR1, `$6366`), which the first kill re-adds in decimal as 70: seven million. Reversing (M.REV, `$6384`) writes `$96`: 9.6 million. This follows from the code however the race is triggered; the tank's own movement never gives these values. A third writer (BAKOUT, `$63C4`) gives scattered values. Details: [review checks](docs/review-checks.md), section 4.
+
 ## What the evidence shows
 
 | Finding | Status |
@@ -52,11 +56,21 @@ The modelled race produces a concentration of values around seven million and 9.
 | Start race affecting shared scratch state | Observed in stock MAME; stray writes reached the enemy kill counter |
 | Race reaching player score | Reproduced with model-injected POKEY reads |
 | Targeted stock-MAME attempts | No player score corruption through this race in 36,980 attempts |
-| Characteristic score values | Modelled distribution resembles historical examples |
+| Characteristic score values | Modelled distribution resembles historical examples; 70 and 96 are fixed by sin(3) in the code |
+| Chip-to-chip variation in POKEY's reset | Ruled out, on Avery Lee's explanation of POKEY's init |
 | Alternative score-add read fault | Reproduced by forcing a read; physical mechanism unknown |
 | Original hardware behaviour | Not yet tested |
 
-POKEY is explicitly initialised at game start. Its deterministic polynomial sequence makes the exact timing of the subsequent RANDOM reads important. MAME and Altirra model this differently; neither prediction at the relevant offsets has been validated on a real chip in this investigation.
+POKEY is explicitly initialised at game start. Avery Lee, the author of Altirra, explained that POKEY's init clears its random-number generator fully in 17 cycles; Battlezone holds it for 56, so the RANDOM sequence after the reset is the same on every chip and every start. Chip-to-chip variation is out. Interpretation: the race is very likely the mechanism. The open question is the trigger, and it comes down to one number: the real offset, in clocks, of the RANDOM reads after the SKCTL = 7 write.
+
+| Offset | Wrong bits needed for the stray score write (modelled) |
+|---|---|
+| -2, +7 (also -14) | 0: every machine exposed on every start that lands in the window |
+| -3, +6 (also -15, +16) | 1: bit 2 of the angle read reading 0 instead of 1 |
+| +8, +12 | 1: another single bit |
+| 0 (exact) | 5: no single fault reaches it |
+
+FAULT-INJECTED, in MAME: with that bit flipped on every start at -3 or +6, 10-11% of window presses wrote the score, and after the first kill 70 was 31-33% of values and 96 was 9%, the same as at a dangerous offset (MODEL-INJECTED: 31% and 10%). MAME and Altirra put the offset in different places; neither has been checked on a real chip. Details: [POKEY reset analysis](docs/after-phaeron.md) and [review checks](docs/review-checks.md).
 
 ## Engineering approach
 
@@ -79,11 +93,12 @@ The investigation, test harness and write-up were built with the help of Claude,
 | [Start-race timing](docs/start-timing.md) | Interrupt windows and the limits of the race explanation |
 | [POKEY reset analysis](docs/after-phaeron.md) | Initialisation and revised assumptions |
 | [Altirra comparison](docs/altirra-check.md) | Emulator timing differences |
+| [Review checks](docs/review-checks.md) | Outside review checked; bit distances, read faults, where 70 and 96 come from |
 | [Tools](tools/) · [Media](media/) | Python, Lua and experimental recordings |
 
 ## Next step: physical hardware validation
 
-The key unresolved question is whether original POKEY hardware returns the necessary RANDOM values at the relevant CPU clock offsets.
+The key unresolved question is whether original POKEY hardware returns the necessary RANDOM values at the relevant CPU clock offsets. If the offset is one bit from danger (-3 or +6), the second question is whether that bit ever misreads.
 
 Two routes are documented: a logic-analyser capture from a Battlezone board, or the companion [POKEY Reset Test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2) for Atari 8-bit computers. Home-computer results must account for timing differences before being generalised to arcade boards.
 

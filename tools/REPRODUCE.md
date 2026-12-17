@@ -62,6 +62,10 @@ BZ_SEED=2 tools/run.sh startrace.lua out/try-st 1800 bzone
 
 # the same with a lifelike POKEY, behaviour (d) at 3% (MODEL-INJECTED, section 9)
 BZ_SEED=401000 BZ_LL=d BZ_LL_D=-3 BZ_LL_E=0.03 BZ_ST_WARM=900 tools/run.sh startrace.lua out/try-ll 1800 bzone
+
+# FAULT-INJECTED on top: angle bit 2 flipped on every start at offset -3 (review-checks.md section 3).
+# BZ_LL_F is an XOR mask for RANDOM reads 80-110 clocks after SKCTL = 7 (BZ_LL_FW, BZ_LL_FP).
+BZ_SEED=500102 BZ_LL=b BZ_LL_D=-3 BZ_LL_F=04 tools/run.sh startrace.lua out/try-flip 1800 bzone
 ```
 
 Each job writes `summary.txt`, `flags.csv`, `notes.csv` and `hits_writes.csv` to its folder. A
