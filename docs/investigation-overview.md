@@ -124,7 +124,7 @@ One in-game photo shows exactly **9,600,000**.
 
 The [original source](https://github.com/historicalsource/battlezone) matches MAME's `bzonea`
 ROM set (revision 1) byte for byte. `bzone` (revision 2) differs only in the tank icons drawn on
-the high-score table for scores over 100,000. The cocktail version, `bzonec`, is a separate build.
+the high-score table for scores over 100,000. The set MAME labels cocktail, `bzonec`, is a separate build.
 
 The score is changed only by two decimal add routines (kills and saucers), the game-start clear
 and the power-on clear. Every legal award is 1, 2, 3 or 5 thousand.
@@ -182,7 +182,7 @@ never hit.
 
 A real chip has no scheduling lag. Avery Lee, the author of Altirra, explained (December 2026) that
 POKEY's init mode clears its random-number generators one bit per cycle, so 17 cycles reset them
-fully. Battlezone holds SKCTL at 0 for 56 cycles (72 in the cocktail set), so after the reset the
+fully. Battlezone holds SKCTL at 0 for 56 cycles (72 in the set MAME labels cocktail, bzonec), so after the reset the
 sequence is the same on every start, every power-up and every chip, short of a broken one. What
 is not known is the offset: the exact clock on which a real POKEY leaves init and latches a read,
 relative to the CPU. Whatever it is, it is the same on every Battlezone, so the values on a real
@@ -371,7 +371,7 @@ This shows only that the mechanism works, not that boards did it.
 
 ## Side findings
 
-- **The cocktail version guards exactly this byte.** `bzonec` has extra code in its interrupt
+- **The set MAME labels cocktail guards exactly this byte.** `bzonec` has extra code in its interrupt
   that compares the score's top byte with a saved copy every 4 ms and puts the copy back if it
   changed by anything other than 0 or +1. Nothing like it is in the upright versions or the
   source. Why it was added is not recorded; a guard on exactly this byte suggests (interpretation)
@@ -397,7 +397,7 @@ All in MAME 0.285. Full details in [docs/REPORT.md](REPORT.md).
 |---|---|---|---|---|
 | Run 1 | 72.8 | 2,118 | Natural play and forced saucer, missile, death and bonus-life sequences (`bzonea`) | No unexplained score write |
 | Run 2 | 410.5 | 11,744 | All three ROM sets, random DIPs, Start and coins at random sub-frame times, scores parked near 100,000 boundaries (RAM-poked, labelled) | No unexplained score write; found the start race (110 writes to the enemy kill counter) |
-| Targeted and test runs | 17.9 | 26 | Brute force of kill sequences, the cocktail guard, the protection checks, detector self-tests | Nothing reaches the top byte |
+| Targeted and test runs | 17.9 | 26 | Brute force of kill sequences, the bzonec guard, the protection checks, detector self-tests | Nothing reaches the top byte |
 | Coverage replays | 18.8 | 509 | Run 1 again with instruction coverage (85% of code executed) | |
 | Read-glitch injection | 2.7 | 45 | Forced bad reads in the score add (FAULT-INJECTED) | Every case matched the model; gives the field picture |
 | Run 3a | 54.1 | 399 | Start presses timed into the race window (36,980, stock POKEY), RAM fault census (FAULT-INJECTED), one session of 19.6 emulated hours | Stock POKEY never hits the score |

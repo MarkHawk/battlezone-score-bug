@@ -5,7 +5,7 @@
 - **MAME 0.285**, built with Lua (the standard build has it). Other versions may schedule POKEY
   differently; section 7 of the report depends on 0.285's `pokey.cpp`.
 - **Your own Battlezone ROM sets** for MAME 0.285: `bzone.zip` holding `bzone` (rev 2), `bzonea`
-  (rev 1) and `bzonec` (cocktail). No ROM data is included here. Put them in a folder and set
+  (rev 1) and `bzonec` (the set MAME labels cocktail). No ROM data is included here. Put them in a folder and set
   `BZ_ROMS` to it.
 - Python 3 with Pillow (for the GIFs). The models need only the standard library.
 - Bash, awk and coreutils for the controllers.

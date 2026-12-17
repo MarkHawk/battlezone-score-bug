@@ -24,12 +24,15 @@ A race condition between the attract-mode tank movement routine and new-game int
 | Model-injected start-race corruptions analysed | 32,672 |
 | Potential score-writing store instructions audited | 106 |
 | Targeted start attempts with stock MAME | 36,980 |
-| Arcade ROM sets investigated | 3 |
+| Arcade ROM sets investigated | 4 (with the Desert Wars bootleg, which has no POKEY in MAME) |
+| Real-hardware POKEY results | 1 (130XE, +7) |
 | Instruction coverage in coverage replays | 85% |
 
-Results are from the documented experiments through run 4, completed 10 December 2026. Coverage applies to the coverage replays, not every possible execution path.
+Results are from the documented experiments through run 4, completed 10 December 2026, and the first hardware result, 17 December 2026. Coverage applies to the coverage replays, not every possible execution path.
 
 ## How the race works
+
+The code leaves a fingerprint. TEMP1 = `$88` needs the angle read to give 3, and ROBCHK then stores sin(3) from the ROM table, `$096A`, in the bytes the tank movement adds. So the stray store writes `$6A` into the score's top byte, which the first kill re-adds in decimal as 70 (seven million), or `$96` when reversing (9.6 million). That holds whatever triggers the race; the tank's own movement never gives these values. Details: [review checks](docs/review-checks.md), section 4.
 
 ```mermaid
 flowchart TD
@@ -43,11 +46,7 @@ flowchart TD
 
 The indexed movement store can target the score when its index becomes `$88`: `$31 + $88 = $B9`. POKEY supplies the conditions for the index, not the score value itself.
 
-The modelled race produces a concentration of values around seven million and 9.6 million after decimal score arithmetic. These resemble some historical photographs, but the small photographic sample does not establish causation.
-
-## Where 7 and 9.6 million come from
-
-TEMP1 = `$88` needs the angle read to give 3. ROBCHK then stores sin(3) from the ROM table, `$096A`, in `$1D`/`$1E` (`$6A93`), the same bytes the tank movement adds to its position. If the NMI lands after the movement code has loaded its own value there (M.SET, `$6323`), ROBCHK's replaces it. The stray store then writes `$6A` into the score's top byte (M.FOR1, `$6366`), which the first kill re-adds in decimal as 70: seven million. Reversing (M.REV, `$6384`) writes `$96`: 9.6 million. This follows from the code however the race is triggered; the tank's own movement never gives these values. A third writer (BAKOUT, `$63C4`) gives scattered values. Details: [review checks](docs/review-checks.md), section 4.
+Historical photographs cluster at seven and 9.6 million, as this predicts, but the photographic sample is small and cannot by itself establish the cause.
 
 ## What the evidence shows
 
@@ -58,19 +57,24 @@ TEMP1 = `$88` needs the angle read to give 3. ROBCHK then stores sin(3) from the
 | Targeted stock-MAME attempts | No player score corruption through this race in 36,980 attempts |
 | Characteristic score values | Modelled distribution resembles historical examples; 70 and 96 are fixed by sin(3) in the code |
 | Chip-to-chip variation in POKEY's reset | Ruled out, on Avery Lee's explanation of POKEY's init |
-| Alternative score-add read fault | Reproduced by forcing a read; physical mechanism unknown |
-| Original hardware behaviour | Not yet tested |
+| Alternative score-add read fault | Reproduced by forcing a read; physical mechanism unknown; does not explain why the photos cluster at 7 and 9.6 million, which the race does |
+| POKEY timing on real hardware | +7 on an NTSC 130XE (first result); the schematic puts Battlezone at the same offset |
+| POKEY serial loopback (SOD to SID) | Closed: no code in any set touches the serial port |
 
-POKEY is explicitly initialised at game start. Avery Lee, the author of Altirra, explained that POKEY's init clears its random-number generator fully in 17 cycles; Battlezone holds it for 56, so the RANDOM sequence after the reset is the same on every chip and every start. Chip-to-chip variation is out. Interpretation: the race is very likely the mechanism. The open question is the trigger, and it comes down to one number: the real offset, in clocks, of the RANDOM reads after the SKCTL = 7 write.
+POKEY is explicitly initialised at game start. Avery Lee, the author of Altirra, explained that POKEY's init clears its random-number generator fully in 17 cycles; Battlezone holds it for 56, so the RANDOM sequence after the reset is the same on every chip and every start. Chip-to-chip variation is out, so everything comes down to one number: the offset, in clocks, of the RANDOM reads after the SKCTL = 7 write.
+
+The first real-hardware result, from Avery Lee on an NTSC Atari 130XE, is **MATCH, ALTIRRA-LIKE +7** (readings 94:`$8F` 95:`$C7` 96:`$63` 219:`$1F` 221:`$C7`, no variation); Altirra's post-init timing is cycle-tested on real hardware. Atari's schematic (DP-156) shows Battlezone's POKEY clocked by the 6502A's own phase 2, with nothing that can add or remove a cycle, so Battlezone sits at +7: a dangerous offset. Details: [real-hardware result 1](docs/real-hardware-1.md).
 
 | Offset | Wrong bits needed for the stray score write (modelled) |
 |---|---|
-| -2, +7 (also -14) | 0: every machine exposed on every start that lands in the window |
+| -2, **+7** (measured, 130XE; also -14) | 0: every machine exposed on every start that lands in the window |
 | -3, +6 (also -15, +16) | 1: bit 2 of the angle read reading 0 instead of 1 |
 | +8, +12 | 1: another single bit |
 | 0 (exact) | 5: no single fault reaches it |
 
-FAULT-INJECTED, in MAME: with that bit flipped on every start at -3 or +6, 10-11% of window presses wrote the score, and after the first kill 70 was 31-33% of values and 96 was 9%, the same as at a dangerous offset (MODEL-INJECTED: 31% and 10%). MAME and Altirra put the offset in different places; neither has been checked on a real chip. Details: [POKEY reset analysis](docs/after-phaeron.md) and [review checks](docs/review-checks.md).
+FAULT-INJECTED, in MAME: with that bit flipped on every start at -3 or +6, 10-11% of window presses wrote the score, and after the first kill 70 was 31-33% of values and 96 was 9%, the same as at a dangerous offset (MODEL-INJECTED: 31% and 10%). Details: [POKEY reset analysis](docs/after-phaeron.md) and [review checks](docs/review-checks.md).
+
+**Prediction at +7** (modelled from run 4): about 1 game in 775 glitches when Start is pressed at a random attract moment, or 1 in 370 when starting straight after GAME OVER. Testing from power-on, where few presses land in the window, could easily miss it: about 1 in 1,400 starts. It also means a healthy cabinet should glitch within a few hundred presses made on the battlefield view while PRESS START is lit (about 1 in 300; nine in ten owners would see it within 700). If you have a Battlezone, please try it: [start timing](docs/start-timing.md), section 1.6.
 
 ## Engineering approach
 
@@ -94,19 +98,20 @@ The investigation, test harness and write-up were built with the help of Claude,
 | [POKEY reset analysis](docs/after-phaeron.md) | Initialisation and revised assumptions |
 | [Altirra comparison](docs/altirra-check.md) | Emulator timing differences |
 | [Review checks](docs/review-checks.md) | Outside review checked; bit distances, read faults, where 70 and 96 come from |
+| [Real-hardware result 1](docs/real-hardware-1.md) | The 130XE result, the schematic check, the serial loopback and the odds at +7 |
 | [Tools](tools/) · [Media](media/) | Python, Lua and experimental recordings |
 
 ## Next step: physical hardware validation
 
-The key unresolved question is whether original POKEY hardware returns the necessary RANDOM values at the relevant CPU clock offsets. If the offset is one bit from danger (-3 or +6), the second question is whether that bit ever misreads.
+The first home-computer result puts Battlezone at +7. What is still missing is the arcade board itself: a logic-analyser capture of the three RANDOM reads after a game start, or an owner who sees the glitch by pressing Start as described above.
 
-Two routes are documented: a logic-analyser capture from a Battlezone board, or the companion [POKEY Reset Test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2) for Atari 8-bit computers. Home-computer results must account for timing differences before being generalised to arcade boards.
+The companion [POKEY Reset Test v1.2](https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2) for Atari 8-bit computers checks the offset on more machines; the schematic shows a result carries over to Battlezone clock for clock.
 
 Hardware results, including negative results, are welcome via the [diagnostic result form](https://github.com/MarkHawk/pokey-reset-test/issues/new?template=result.yml).
 
 ## Credits and licensing
 
-Thanks to Ed Rotberg, Phil Lapsley, Andy McFadden, Avery Lee, the MAME team and the arcade preservation community. The [full credits and sources](docs/investigation-overview.md#credits-and-sources) include the original Atari source, annotated disassembly and historical accounts.
+Thanks to Ed Rotberg, Phil Lapsley, Andy McFadden, Avery Lee (POKEY's INIT behaviour, the first hardware result and the pointer to the schematic), the MAME team and the arcade preservation community. The [full credits and sources](docs/investigation-overview.md#credits-and-sources) include the original Atari source, annotated disassembly and historical accounts.
 
 No ROM images or ROM-derived files are included. Reproduction requires your own Battlezone ROM sets.
 

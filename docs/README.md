@@ -16,6 +16,7 @@ The investigation concerns an intermittent enormous-score bug in Atari Battlezon
 | Understand the POKEY reset assumptions and expert feedback | [Post-phaeron analysis](after-phaeron.md) |
 | Compare MAME and Altirra timing | [Altirra comparison](altirra-check.md) |
 | Check an outside review: bit distances, read faults, where 70 and 96 come from | [Review checks](review-checks.md) |
+| See the first real-hardware result, the schematic check and the odds at +7 | [Real-hardware result 1](real-hardware-1.md) |
 | Understand letters in corrupted scores | [Hex rendering](hex-rendering.md) |
 | Help with real-hardware validation | [POKEY Reset Test](https://github.com/MarkHawk/pokey-reset-test) |
 

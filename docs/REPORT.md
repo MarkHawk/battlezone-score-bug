@@ -23,7 +23,7 @@ Conventions:
 2. The score in memory
 3. The field reports
 4. Software paths ruled out
-5. The cocktail version's guard on HITS+1
+5. The guard on HITS+1 in the set MAME labels cocktail
 6. The start race
 7. POKEY in MAME
 8. The POKEY what-if model
@@ -42,7 +42,7 @@ Conventions:
   `$5340` and the block `$54A8-$553C`; rev 1 draws up to ten icons per entry, scaled by the
   100,000s byte, rev 2 draws one). No
   scoring or collision code differs.
-- **`bzonec`** (cocktail) is a separate build: about 14,000 bytes differ and the zero-page layout
+- **`bzonec`** (the set MAME labels cocktail) is a separate build: about 14,000 bytes differ and the zero-page layout
   moves, but the scoring and collision routines are the same logic, and HITS is still `$B8`. It
   adds a two-player save and restore and a guard on HITS+1 (section 5). Which Atari revision it
   is: not found in the sources checked.
@@ -150,7 +150,7 @@ Coverage (run 1 replayed with a breakpoint on every instruction): 3,642 of 4,272
 instructions executed (85%). The rest is self-test, other languages, other coin modes, and the
 attract logo, which the run-1 bot never waited for. Runs 2 and later cover most of those.
 
-## 5. The cocktail version's guard on HITS+1
+## 5. The guard on HITS+1 in the set MAME labels cocktail
 
 Fact (`bzonec`, in the NMI at `$4F19-$4F30`, every 4 ms): HITS+1 is compared with a per-player
 shadow byte (`$0383` or `$038A`, chosen by the player index at `$0372`). If the binary difference
@@ -205,7 +205,7 @@ to HITS+2/HITS+3 (the enemy's kill count). Facts:
 - A second window in the maths-box position routine: `STX TEMP1` at `$68D7`, `LDX TEMP1` at
   `$6992`, then BAKOUT.
 - Length (`tools/msetwin.py`): 151 to 226 CPU cycles per M.SET call, depending on the angle,
-  out of a 6,048-cycle NMI period. The share of NMI ticks that interrupt one of the two windows
+  out of a 6,144-cycle NMI period. The share of NMI ticks that interrupt one of the two windows
   depends on the attract state. Measured: 0.64% to 0.9% in the earlier attract measurements
   (about 10,600 consecutive ticks, `bzonea`); 0.49% in a short lifelike-POKEY build test (36 of
   7,392 ticks); 0.78% and 1.19% in two single test chunks; **1.39%** over all 32 of run 4's

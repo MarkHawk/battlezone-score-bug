@@ -20,6 +20,12 @@ Labels: **code** (BZONE.MAC and disassemblies made from the ROMs, not included h
 
 ## 0. Is POKEY clocked from the same 1.5 MHz as the 6502?
 
+**Update, 17 December: yes, confirmed from the schematic.** Atari's DP-156 shows POKEY's Φ2 (pin 7)
+driven by the 6502A's own Φ2 output, buffered by a 74LS244 and a 74LS32 gate, with nothing on the
+board that can add or remove a cycle. A pokey-reset-test result therefore maps onto Battlezone
+clock for clock. The first real-hardware result (NTSC 130XE) is +7. See
+[real-hardware-1.md](real-hardware-1.md), sections 2 and 3. The text below is kept as written.
+
 - **MAME's driver: yes, the same frequency from the same crystal.** The CPU is
   `M6502(config, m_maincpu, BZONE_MASTER_CLOCK / 8)` (`bzone.cpp` line 609). The POKEY is
   `POKEY(config, "pokey", BZONE_MASTER_CLOCK / 8)` (`bzone_a.cpp` line 403). The master clock is
@@ -59,7 +65,7 @@ instructions in between (`STA` zero page 3, `STA` absolute 4, `LDA #` 2):
 | bzone (rev 2) | `$5654` | `$567B` | 18 | **56 cycles** | 42, 96, 219 or 221 |
 | bzonea (rev 1) | `$5654` | `$567B` | 18 | **56 cycles** | 42, 96, 219 or 221 |
 | dsrtwars (Desert Wars bootleg) | `$5654` | `$567B` | 18 | **56 cycles** | as bzone |
-| bzonec (cocktail) | `$5047` | `$507A` | 22 | **72 cycles** | 43, 97, 222 (MAME logs) |
+| bzonec (the set MAME labels cocktail) | `$5047` | `$507A` | 22 | **72 cycles** | 43, 97, 222 (MAME logs) |
 
 - **bzone and bzonea:** 15 zero-page and absolute stores (clearing HITS, GOVER, TANGLE and so
   on), then `LDA #$07`, then `STA $182F`.
@@ -146,7 +152,7 @@ Only the angle read really decides: the halving read has bit 0 set at most clock
 |---|---|---|
 | Marginal 6502 clock timing (Avery Lee: seen to move POKEY IRQ timing by one cycle, never RANDOM) | 0 or 1 cycle, per board, perhaps with temperature | Only if the design offset sits next to a dangerous one: -3 or -1 (to -2), +6 or +8 (to +7), and -15, -13, +16, +18. From 0 (exact) or MAME-like timing, no. Possible but unsupported. |
 | ROM revision: bzone, bzonea, Desert Wars | 0: identical code and cycle counts from SKCTL = 7 to all three reads | No |
-| ROM revision: bzonec (cocktail) | +1 on every read (43, 97, 222), gap 72 | Its dangerous offsets are one lower in pokey-reset-test terms (-15, -3, +6, +16). But bzonec copies HITS+1 back from the player table 3.4 ms after the stray store (REPORT section 5), so it is immune by this route in MAME. |
+| ROM revision: bzonec (the set MAME labels cocktail) | +1 on every read (43, 97, 222), gap 72 | Its dangerous offsets are one lower in pokey-reset-test terms (-15, -3, +6, +16). But bzonec copies HITS+1 back from the player table 3.4 ms after the stray store (REPORT section 5), so it is immune by this route in MAME. |
 | Replacement CPU (CMOS 65C02, other NMOS makers) | 0 on this path (code) | No. From `$567B` to `$6A7D` and in SIN/COS (`$5E4B`-`$5E76`) nothing changes cycle count on a 65C02. There is no decimal-mode arithmetic (the NMI does `CLD` first), no read-modify-write `abs,X`, and no `JMP (ind)`. The one page crossing (`LDA $5E77,X`, which makes the halving read 218 or 221) costs a cycle on both. |
 | High-score-save kits | not checked | No kit ROM image or description was found in the sources checked; MAME has no kit sets. A kit that changes only the high-score code (CKSCOR, DISTBL, initials) and keeps its NVRAM elsewhere leaves this path's timing alone. A kit that patches anything from `$5643` (start accepted) to `$6A7D` (ROBCHK, TANKCK, SIN/COS), or holds the CPU with RDY on those accesses, shifts the reads by its added cycles N. That turns d into d + N, which could move a safe design offset onto a dangerous one on kitted machines only. To check: compare a kit's ROM bytes over `$5643`-`$567E`, `$69BE`-`$6AE6` and `$5E4B`-`$5E76` with the stock set, and look for RDY on its schematic. |
 | POKEY clock phase, if not the CPU's φ2 | at most part of a cycle | Fixed by the board design, so the same on every machine of that design: not machine-specific. |

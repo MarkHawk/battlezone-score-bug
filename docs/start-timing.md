@@ -25,7 +25,7 @@ does, no timing of Start makes any difference.
 
 ### 1.1 How Start is read (code)
 
-- The NMI runs every 6,048 CPU cycles (4 ms, 250 times a second; BZONE.MAC NMI: `INC $INTCT`
+- The NMI runs every 6,144 CPU cycles (4.06 ms, 246 times a second; BZONE.MAC NMI: `INC $INTCT`
   at `$5595`, and "end of frame (64 ms)" every 16 ticks).
 - On every tick in attract it reads Start directly: `LDA $1828` / `AND #$20` at `$563C`
   (`ALLPOT AND START` in the source). It does this only when ATRACT is positive (`$5602`), not
@@ -140,30 +140,51 @@ its glitch rate x P(bit 6 set):
 
 | When Start is pressed | Per press | About 1 in |
 |---|---|---|
-| Battlefield view, while PRESS START is lit | 0.35% | 290 |
-| GAME OVER screen just after a game, while PRESS START is lit | 0.33% | 300 |
-| Battlefield view, any moment | 0.23% | 430 |
-| Any moment of the steady attract cycle | 0.125% | 800 |
-| Logo | 0.07% | 1,400 |
+| GAME OVER screen just after a game, while PRESS START is lit | 0.40% | 250 |
+| Battlefield view, while PRESS START is lit | 0.34% | 300 |
+| GAME OVER screen just after a game, any moment | 0.27% | 370 |
+| Battlefield view, any moment | 0.22% | 450 |
+| Any moment of the steady attract cycle | 0.129% | 775 |
+| Logo | 0.088% | 1,130 |
 | High-score table | 0 | never |
 
-The 0.125% row agrees with run 4's measured 0.135% per real start for behaviour (b), which spread
-its presses over the whole attract timeline. Best timing gives about 2.8 times the odds of a press
-at a random moment. That is still about one start in 300, and only on a dangerous chip. On any
-other POKEY the odds are zero whenever you press.
+The window rates are section 1.3's (the 12 attract-phase runs, pooled), the M.SET shares are
+from `starttiming.lua`, and P(bit 6) is 1/2 at a random moment and 3/4 while PRESS START is lit
+(section 1.4).
+
+The 0.129% row agrees with run 4's measured 0.135% per real start for behaviour (b), which spread
+its presses over the whole attract timeline. Best timing gives about 3 times the odds of a press
+at a random moment. That is still only about one start in 250 to 300. At an offset that isn't
+dangerous the odds are zero whenever you press.
+
+The GAME OVER rows are the least certain. The window rate on that screen varied from 0.78% to
+3.23% between the 12 runs (one GAME OVER screen each), so the pooled 1.79% has an uncertainty of
+roughly a seventh either way.
+
+**Correction (17 December).** An earlier version of this table took its window rates from the two
+`starttiming.lua` runs instead of section 1.3. Those two runs are identical (the script uses no
+random numbers, and bzone and bzonea run the same attract code), so they hold one GAME OVER
+screen, whose window rate was 1.46%. That gave 0.33% for the lit GAME OVER press, 0.35% and 0.23%
+for the battlefield view, 0.125% for the attract cycle and 0.07% for the logo. The 12-run rates
+are the larger sample and the ones section 1.3 shows.
 
 ### 1.6 Plain advice
 
-> This only matters on a machine whose POKEY misbehaves at game start in a particular way. No real
-> one has been found in the sources checked, and in MAME it never happens. If yours does:
+> Updated 17 December. The first real-hardware result (an Atari 130XE, offset +7) and Atari's
+> schematic predict that every real Battlezone sits at a dangerous offset, so this applies to any
+> healthy cabinet ([real-hardware-1.md](real-hardware-1.md)). That is a prediction: it has not been
+> seen on a Battlezone board yet. In MAME it never happens. To try it on a real machine (Free Play
+> saves coins): a hit shows as a score of 100,000 or more before any kill, sometimes with letters
+> in it, and in about 40% of hits it becomes about 7 or 9.6 million at the first kill.
 >
 > - Don't press during the high-score table: it can never fire there.
-> - The logo is poor: about a fifth of the chance of the battlefield view.
-> - Best: wait for the battlefield view (GAME OVER on screen, the view driving about), and press
->   Start **while PRESS START is lit**, ideally just as it lights up.
+> - The logo is poor: about two fifths of the chance of the battlefield view.
+> - Best: the GAME OVER screen just after a game, or the battlefield view later in the attract
+>   cycle (the view driving about), pressing Start **while PRESS START is lit**, ideally just as it
+>   lights up.
 > - Pressing again or holding the button changes nothing: only the first press that starts the
 >   game counts.
-> - Even then it is about 1 game start in 300, and you can't aim finer than that: the race is
+> - Even then it is about 1 game start in 250 to 300, and you can't aim finer than that: the race is
 >   decided by which 4 ms tick your press lands on.
 
 ### 1.7 When to press, over one attract loop (in MAME, stock bzonea, no pokes)
