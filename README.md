@@ -50,18 +50,18 @@ Historical photographs cluster at seven and 9.6 million, as this predicts, but t
 
 ## What the evidence shows
 
-📚 **PRIOR ART / EXPERT CONTRIBUTION** — historical reports or externally established hardware facts; ★ **NEW** — a specific candidate contribution not located in earlier accounts checked; ◆ **NEW ANALYSIS / TEST** — independent analysis or a new experiment, including negative evidence. The million-point symptom itself is historical prior art, and players had [already speculated in 2012](https://forums.arcade-museum.com/threads/scoring-millions-of-points-in-battlezone-in-seconds.244380/page-3) that the fault occurred near the start of a game. The proposed specific code-level mechanism is not a proven explanation of the original cabinet fault. An additional [community analysis linked in a forum thread](https://forums.arcade-museum.com/threads/battlezone-normal-tanks-spawning-at-650-000-points.500054/page-2) could not be retrieved during this review, so priority is provisional.
+**★ New** marks findings not found in the earlier accounts checked. Players already knew about the million-point bug and [suspected in 2012](https://forums.arcade-museum.com/threads/scoring-millions-of-points-in-battlezone-in-seconds.244380/page-3) that it happened near the start of a game. The race still needs to be confirmed on a cabinet. The [other analysis linked here](https://forums.arcade-museum.com/threads/battlezone-normal-tanks-spawning-at-650-000-points.500054/page-2) could not be checked.
 
-| Finding | Status | Novelty / contribution |
+| Finding | Status | Prior art / new discoveries |
 |---|---|---|
-| Start race affecting shared scratch state | Observed in stock MAME; stray writes reached the enemy kill counter | **◆ NEW ANALYSIS:** identifies the shared-state race and its actual stray write. |
-| Race reaching player score | Reproduced with model-injected POKEY reads | **★ NEW:** identifies a concrete score-corruption mechanism; not yet reproduced on a cabinet. |
-| Targeted stock-MAME attempts | No player score corruption through this race in 36,980 attempts | **◆ NEW TEST:** negative evidence in stock MAME, not proof the bug cannot occur on hardware. |
-| Characteristic score values | Modelled distribution resembles historical examples; 70 and 96 are fixed by sin(3) in the code | **★ NEW ANALYSIS:** predicts specific score values from ROM code; the historical high scores were already reported. |
-| Chip-to-chip variation in POKEY's reset | Ruled out, on Avery Lee's explanation of POKEY's init | 📚 **EXPERT CONTRIBUTION:** Avery Lee’s POKEY INIT explanation; applying it to Battlezone is new analysis. |
-| Alternative score-add read fault | Reproduced by forcing a read; physical mechanism unknown; does not explain why the photos cluster at 7 and 9.6 million, which the race does | **◆ NEW TEST:** alternative mechanism demonstrated only by injected read fault. |
-| POKEY timing on real hardware | +7 on an NTSC 130XE (first result); the schematic puts Battlezone at the same offset | **★ NEW EVIDENCE:** Avery Lee’s 130XE measurement using the companion test; Battlezone timing inferred from schematic, not yet measured on a cabinet. |
-| POKEY serial loopback (SOD to SID) | Closed: no code in any set touches the serial port | **◆ NEW ANALYSIS:** closes a candidate explanation by inspecting the code. |
+| Start race affecting shared scratch state | Observed in stock MAME; stray writes reached the enemy kill counter | **★ New:** the race and stray write. |
+| Race reaching player score | Reproduced with model-injected POKEY reads | **★ New:** how the write reaches the score. |
+| Targeted stock-MAME attempts | No player score corruption through this race in 36,980 attempts | **New research:** stock-MAME tests. |
+| Characteristic score values | Modelled distribution resembles historical examples; 70 and 96 are fixed by sin(3) in the code | **★ New:** where the 7 and 9.6 million scores come from in the code. |
+| Chip-to-chip variation in POKEY's reset | Ruled out, on Avery Lee's explanation of POKEY's init | Previously known: POKEY INIT behaviour, explained by Avery Lee. |
+| Alternative score-add read fault | Reproduced by forcing a read; physical mechanism unknown; does not explain why the photos cluster at 7 and 9.6 million, which the race does | **New research:** testing another possible cause. |
+| POKEY timing on real hardware | +7 on an NTSC 130XE (first result); the schematic puts Battlezone at the same offset | **New evidence:** Avery Lee's 130XE measurement. |
+| POKEY serial loopback (SOD to SID) | Closed: no code in any set touches the serial port | **New research:** ruled out by reading the code. |
 
 POKEY is explicitly initialised at game start. Avery Lee, the author of Altirra, explained that POKEY's init clears its random-number generator fully in 17 cycles; Battlezone holds it for 56, so the RANDOM sequence after the reset is the same on every chip and every start. Chip-to-chip variation is out, so everything comes down to one number: the offset, in clocks, of the RANDOM reads after the SKCTL = 7 write.
 
