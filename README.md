@@ -50,7 +50,7 @@ Historical photographs cluster at seven and 9.6 million, as this predicts, but t
 
 ## What the evidence shows
 
-📚 **PRIOR ART / EXPERT CONTRIBUTION** — historical reports or externally established hardware facts; ★ **NEW** — a specific candidate contribution not located in earlier accounts checked; ◆ **NEW ANALYSIS / TEST** — independent analysis or a new experiment, including negative evidence. The million-point symptom itself is historical prior art; the proposed mechanism is not a proven explanation of the original cabinet fault.
+📚 **PRIOR ART / EXPERT CONTRIBUTION** — historical reports or externally established hardware facts; ★ **NEW** — a specific candidate contribution not located in earlier accounts checked; ◆ **NEW ANALYSIS / TEST** — independent analysis or a new experiment, including negative evidence. The million-point symptom itself is historical prior art, and players had [already speculated in 2012](https://forums.arcade-museum.com/threads/scoring-millions-of-points-in-battlezone-in-seconds.244380/page-3) that the fault occurred near the start of a game. The proposed specific code-level mechanism is not a proven explanation of the original cabinet fault. An additional [community analysis linked in a forum thread](https://forums.arcade-museum.com/threads/battlezone-normal-tanks-spawning-at-650-000-points.500054/page-2) could not be retrieved during this review, so priority is provisional.
 
 | Finding | Status | Novelty / contribution |
 |---|---|---|
